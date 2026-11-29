@@ -760,7 +760,9 @@ input[type="time"], input[type="date"], input[type="number"] { -webkit-appearanc
 input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .searchbox { position: relative; display: block; }
 .searchbox svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
-.searchbox input { padding-left: 44px; }
+.searchbox { margin: 0; }
+.searchbox input { padding-left: 44px; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.searchbox input::-webkit-search-decoration { -webkit-appearance: none; }
 label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); min-width: 0; }
 label.check { display: flex; align-items: center; gap: 10px; font-size: 1rem; color: var(--ink); font-weight: 500; }
 input, textarea, select {
@@ -1077,7 +1079,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         <div id="impPrev" style="display:grid;gap:10px" hidden></div>
       </div>
     </details>
-    <label class="searchbox" for="rSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="rSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Cerca per nome o via" aria-label="Cerca cliente"></label>
+    <form class="searchbox" id="rSearchForm" role="search" action="#" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="rSearch" name="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Cerca per nome o via" aria-label="Cerca cliente"></form>
     <div id="rList"></div>
 
     <details class="panel fold" id="clientBox">
@@ -1170,6 +1172,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       <p class="foot" id="speedNote"></p>
     </div>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · ricerca iPhone</p>
   </section>
 </div>
 
@@ -2235,8 +2238,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     let inlineDone = false;
     const cl = S.rubrica.clients.slice().sort((a, b) => a.name.localeCompare(b.name, "it"));
     $("rCount").textContent = cl.length ? cl.length + (cl.length === 1 ? " cliente" : " clienti") : "";
-    const q = S.q.trim().toLowerCase();
-    const shown = q ? cl.filter((c) => (c.name + " " + c.addr).toLowerCase().includes(q)) : cl;
+    const fold = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = fold(S.q).trim(), words = q.split(/\s+/).filter(Boolean);
+    const shown = q ? cl.filter((c) => { const h = fold(c.name + " " + c.addr + " " + (c.note || "")); return words.every((w) => h.includes(w)); }) : cl;
     if (!cl.length) {
       box.append(el("div", { class: "panel empty" }, el("div", { class: "bigico" }, ico("book")), el("h3", { text: "Nessun cliente salvato" }), el("p", { class: "muted", text: "Importa il tuo file Excel con tutti i clienti in una volta, oppure aggiungili uno alla volta qui sotto." }),
         el("button", { class: "btn primary", type: "button", onclick: () => { $("impBox").open = true; $("impBox").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }); } }, ico("upload"), "Importa da Excel"),
@@ -2479,6 +2483,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   });
 
   $("rSearch").addEventListener("input", (e) => { S.q = e.target.value; renderRubrica(); });
+  $("rSearch").addEventListener("search", (e) => { S.q = e.target.value; renderRubrica(); });
+  $("rSearchForm").addEventListener("submit", (e) => { e.preventDefault(); S.q = $("rSearch").value; renderRubrica(); $("rSearch").blur(); });
   $("selClear").addEventListener("click", () => { S.sel.clear(); render(); });
   $("selAdd").addEventListener("click", () => { const n = addClientsToGiro([...S.sel]); S.sel.clear(); S.q = ""; $("rSearch").value = ""; S.planMsg = S.addClosed && S.addClosed.length ? { t: `Attenzione, oggi ${S.addClosed.length === 1 ? "è chiuso" : "sono chiusi"}: ${S.addClosed.join(", ")}. ${S.addClosed.length === 1 ? "Toglilo" : "Toglili"} dal giro se non puoi passare; quando calcoli il giro ${S.addClosed.length === 1 ? "lo metto" : "li metto"} in fondo.`, k: "err" } : null; go("oggi"); toast(n === 1 ? "1 cliente aggiunto al giro" : `${n} clienti aggiunti al giro`); });
 
@@ -2736,7 +2742,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     S.imp = Object.assign(mapRows(parseDelimited(t), S.rubrica.clients), { src: "Righe incollate" }); renderImport();
   });
 
-  // ---------- iPhone: a short tap on a text field always opens the keyboard ----------
+  // ---------- iPhone: a tap on a field's label text also opens the keyboard ----------
+  // A tap right on the field is left to Safari (focusing it from script first can leave iPhone without keyboard).
+  // The touchend listener is not passive: iPhone treats only synchronous touch handlers as a user gesture.
   (() => {
     const TEXTY = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([disabled]), textarea:not([disabled])';
     let t0 = null;
@@ -2745,13 +2753,14 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       const t = e.changedTouches[0]; if (!t0 || !t) return;
       const moved = Math.hypot(t.clientX - t0.x, t.clientY - t0.y), long = Date.now() - t0.at; t0 = null;
       if (moved > 10 || long > 800) return;
-      const stack = document.elementsFromPoint ? document.elementsFromPoint(t.clientX, t.clientY) : [];
-      const field = stack.find((n) => n.matches && n.matches(TEXTY));
-      if (!field || document.activeElement === field) return;
-      const top = stack[0];
-      if (top && top !== field && top.closest("button, a, select, summary, " + TEXTY) && !top.closest("label")) return;
+      const top = document.elementFromPoint(t.clientX, t.clientY);
+      if (!top || (top.matches && top.matches(TEXTY))) return;
+      if (top.closest("button, a, select, summary")) return;
+      const lab = top.closest("label"); if (!lab) return;
+      const field = lab.control || lab.querySelector(TEXTY);
+      if (!field || !field.matches(TEXTY) || document.activeElement === field) return;
       field.focus();
-    }, { passive: true, capture: true });
+    }, { passive: false, capture: true });
   })();
   // ---------- start ----------
   loadLocal();
