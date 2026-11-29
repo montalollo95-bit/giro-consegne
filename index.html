@@ -995,6 +995,18 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 .dayrow .dname { font-weight: 600; color: var(--ink); }
 .dayrow label.check { font-size: .95rem; gap: 6px; }
 .dayrow input[type="time"]:disabled { opacity: .4; }
+.perlist { display: grid; gap: 8px; margin-top: 8px; }
+.peritem { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.peritem .ptitle { font-weight: 700; color: var(--plum-ink); }
+.peradd { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.peradd input:disabled { opacity: .4; }
+.adlist { display: grid; gap: 10px; }
+.aditem { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; background: var(--surface); }
+.aditem.warn { border-color: var(--red); }
+.aditem .adhours { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.aditem .adwarn { font-weight: 700; color: var(--red); }
+.adacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.adacts .btn { min-height: 40px; padding: 6px 14px; font-size: .9rem; }
 .lpin span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 999px; background: #FFFFFF; border: 3px solid #D4537E; color: #72243E; font: 700 14px var(--body); box-shadow: 0 2px 6px rgba(43,10,25,.35); }
 .lpin.next span { background: #D4537E; border-color: #FFFFFF; color: #FFFFFF; font-size: 16px; }
 .lpin.cons span { border-color: #72243E; border-style: dashed; }
@@ -1103,6 +1115,28 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
           <p class="foot">Lascia vuoto per usare l'orario di sempre. Spunta "Chiuso" nei giorni in cui il cliente è chiuso, oppure scrivi l'ora di chiusura di quel giorno.</p>
           <div id="kDays" class="days"></div>
         </details>
+        <details class="dayset" id="kPer">
+          <summary>Orari per periodo (stagione, ferie)</summary>
+          <p class="foot">Nel periodo scelto valgono questi orari al posto di quelli di sempre; lascia vuoto quello che non cambia. Le chiusure fisse e gli orari dei singoli giorni della settimana valgono anche nei periodi.</p>
+          <div id="kPerList" class="perlist"></div>
+          <div class="peradd">
+            <label for="pName">Nome del periodo (facoltativo)<input id="pName" placeholder="Orario estivo, ferie…"></label>
+            <div class="grid2">
+              <label for="pStart">Dal<input id="pStart" type="date"></label>
+              <label for="pEnd">Al<input id="pEnd" type="date"></label>
+            </div>
+            <label class="check" for="pYearly"><input id="pYearly" type="checkbox" checked> Ripeti ogni anno</label>
+            <label class="check" for="pClosed"><input id="pClosed" type="checkbox"> Chiuso per tutto il periodo</label>
+            <div class="grid2">
+              <label for="pFrom">Apre alle<input id="pFrom" type="time"></label>
+              <label for="pUntil">Chiude alle<input id="pUntil" type="time"></label>
+              <label for="pLf">Pausa dalle<input id="pLf" type="time"></label>
+              <label for="pLt">alle<input id="pLt" type="time"></label>
+            </div>
+            <label class="check" for="pNoLunch"><input id="pNoLunch" type="checkbox"> Orario continuato (senza pausa pranzo)</label>
+            <button class="btn" type="button" id="pAdd">Aggiungi questo periodo</button>
+          </div>
+        </details>
         <label for="kNote">Nota fissa<input id="kNote" placeholder="Citofono 3, scarico sul retro, chiuso il lunedì"></label>
         <div class="row">
           <button class="btn primary grow" type="button" id="kSubmit">Salva cliente</button>
@@ -1203,7 +1237,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · navigatori con coordinate</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · orari per periodo e conferma orari</p>
   </section>
 </div>
 
@@ -1233,6 +1267,20 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 </div>
 
 <!-- proof viewer -->
+<div class="sheet" id="addSheet" hidden role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="sheetin">
+    <div class="row between" style="flex-wrap:nowrap">
+      <h2 id="adTitle">Orari di oggi</h2>
+      <button class="iconbtn" id="adClose" type="button" aria-label="Chiudi"><span data-icon="x"></span></button>
+    </div>
+    <p class="small muted" id="adSub"></p>
+    <div id="adList" class="adlist"></div>
+    <div class="row">
+      <button class="btn primary grow" type="button" id="adOk">Conferma e aggiungi</button>
+      <button class="btn ghost" type="button" id="adCancel">Annulla</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nvTitle">
   <div class="sheetin">
     <div class="row between" style="flex-wrap:nowrap">
@@ -1527,8 +1575,38 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
   const DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
   const dowToday = () => ((new Date().getDay() + 6) % 7) + 1;
-  // today's hours for a client: closed, or the closing time of the day (falls back to the usual one)
-  function todayRule(c) { const w = c && c.week && c.week[dowToday()]; return { closed: !!(w && w.closed), until: (w && w.until) || (c && c.until) || "" }; }
+  // period of the year that applies on a day (yearly periods may cross the new year, e.g. 1 Nov - 31 Mar)
+  function periodOn(c, day) {
+    const k = day.slice(5);
+    return ((c && c.periods) || []).find((p) => {
+      if (!p || !p.start || !p.end) return false;
+      if (!p.yearly) return day >= p.start && day <= p.end;
+      const a = p.start.slice(5), b = p.end.slice(5);
+      return a <= b ? k >= a && k <= b : k >= a || k <= b;
+    }) || null;
+  }
+  // today's hours for a client: usual hours, replaced by the period ones (empty fields keep the usual);
+  // fixed weekly closures and the closing time of a weekday apply in every period
+  function hoursToday(c) {
+    const p = periodOn(c, today()), w = c && c.week && c.week[dowToday()];
+    let lunch = (c && c.lunch) || null;
+    if (p && !p.closed) { if (p.noLunch) lunch = null; else if (p.lunchFrom && p.lunchTo) lunch = { from: p.lunchFrom, to: p.lunchTo }; }
+    return { period: p, weekClosed: !!(w && w.closed), closed: !!(w && w.closed) || !!(p && p.closed),
+      from: (p && !p.closed && p.from) || (c && c.from) || "", until: (w && w.until) || (p && !p.closed && p.until) || (c && c.until) || "",
+      lunchFrom: lunch ? lunch.from : "", lunchTo: lunch ? lunch.to : "" };
+  }
+  function todayRule(c) { const h = hoursToday(c); return { closed: h.closed, until: h.until }; }
+  const fmtDay = (d, yearly) => { const [y, m, dd] = d.split("-"); return +dd + "/" + +m + (yearly ? "" : "/" + y); };
+  const seasonRange = (p) => "dal " + fmtDay(p.start, p.yearly) + " al " + fmtDay(p.end, p.yearly) + (p.yearly ? ", ogni anno" : "");
+  const periodName = (p) => p.name || seasonRange(p);
+  const hoursText = (h) => [h.from && "apre " + h.from, h.until && "chiude " + h.until, h.lunchFrom && h.lunchTo && `pausa ${h.lunchFrom}–${h.lunchTo}`].filter(Boolean).join(" · ");
+  const periodText = (p) => p.closed ? "chiuso" : ([hoursText({ from: p.from, until: p.until, lunchFrom: p.noLunch ? "" : p.lunchFrom, lunchTo: p.noLunch ? "" : p.lunchTo }), p.noLunch && "orario continuato"].filter(Boolean).join(" · ") || "stessi orari di sempre");
+  // stop fields from the client's hours of today, or from the hours changed for today only
+  function stopHours(c, ov) {
+    if (ov) return { from: ov.from || "", until: ov.until || "", lunchFrom: ov.lunchFrom || "", lunchTo: ov.lunchTo || "", closedToday: false, oggiMod: true };
+    const h = hoursToday(c);
+    return { from: h.from, until: h.until, lunchFrom: h.lunchFrom, lunchTo: h.lunchTo, closedToday: h.closed, oggiMod: false };
+  }
   // earliest time the stop can be served from t: not before opening, not during the lunch break (arriving just before it counts as during)
   const fitOpen = (t, s) => {
     const from = toMin(s.from), lf = toMin(s.lunchFrom), lt = toMin(s.lunchTo);
@@ -1860,14 +1938,14 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     persist("giro"); render();
   }
   function newStop(data) { return Object.assign({ id: uid(), status: "todo", doneAt: null, lat: null, lon: null, geoFor: "", prec: "", codTaken: 0, cod: 0, note: "", from: "", until: "", name: "", clientId: null, kind: "ritiro", lunchFrom: "", lunchTo: "", closedToday: false }, data); }
-  function addClientsToGiro(ids) {
+  function addClientsToGiro(ids, ovs) {
     let n = 0; S.addClosed = [];
     for (const id of ids) {
       const c = S.rubrica.clients.find((x) => x.id === id); if (!c) continue;
       if (S.giro.stops.some((s) => s.clientId === c.id && s.status === "todo")) continue;
       const geo = c.geoFor === c.addr && hasGeo(c);
-      const r = todayRule(c); if (r.closed) S.addClosed.push(c.name);
-      S.giro.stops.push(newStop({ clientId: c.id, name: c.name, addr: c.addr, from: c.from || "", until: r.until, lunchFrom: (c.lunch && c.lunch.from) || "", lunchTo: (c.lunch && c.lunch.to) || "", closedToday: r.closed, note: c.note || "", lat: geo ? c.lat : null, lon: geo ? c.lon : null, geoFor: geo ? c.addr : "", prec: geo ? c.prec : "" }));
+      const hs = stopHours(c, ovs && ovs[c.id]); if (hs.closedToday) S.addClosed.push(c.name);
+      S.giro.stops.push(newStop(Object.assign({ clientId: c.id, name: c.name, addr: c.addr }, hs, { note: c.note || "", lat: geo ? c.lat : null, lon: geo ? c.lon : null, geoFor: geo ? c.addr : "", prec: geo ? c.prec : "" })));
       n++;
     }
     if (n) { if (S.giro.planned) S.giro.dirty = true; S.giro.day = today(); persist("giro"); }
@@ -2009,7 +2087,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     const head = el("button", { class: "itemhead", type: "button", "aria-expanded": String(open), onclick: () => { S.open = open ? null : s.id; render(); } },
       el("div", { class: "plate" + (ch && ch.cls === "late" ? " bad" : ""), text: String(pos) }),
       el("div", { style: "min-width:0" }, el("div", { class: "iname", text: s.name || s.addr }), el("div", { class: "iaddr", text: [s.name ? s.addr : "", s.until ? "entro " + s.until : "", s.lunchFrom && s.lunchTo ? `pausa ${s.lunchFrom}–${s.lunchTo}` : "", s.cod > 0 ? "contrassegno " + fmtEur(s.cod) : ""].filter(Boolean).join(" · ") })),
-      el("div", { class: "iright" }, s.closedToday ? el("span", { class: "chip late", text: "chiuso oggi" }) : null, isCons(s) ? el("span", { class: "chip tight", text: "consegna" }) : null, info && ready ? el("span", { class: "eta", text: fmtMin(info.eta) }) : null, ch && ch.cls !== "ok" ? el("span", { class: "chip " + ch.cls, text: ch.t }) : null,
+      el("div", { class: "iright" }, s.closedToday ? el("span", { class: "chip late", text: "chiuso oggi" }) : null, s.oggiMod ? el("span", { class: "chip tight", text: "orario di oggi" }) : null, isCons(s) ? el("span", { class: "chip tight", text: "consegna" }) : null, info && ready ? el("span", { class: "eta", text: fmtMin(info.eta) }) : null, ch && ch.cls !== "ok" ? el("span", { class: "chip " + ch.cls, text: ch.t }) : null,
         s.geoFor === s.addr && !hasGeo(s) ? el("span", { class: "chip late", text: "indirizzo non trovato" }) : null));
     const item = el("div", { class: "item", id: "item-" + s.id },
       el("div", { class: "itemrow" }, head, navLink(s, { class: "navmini", "aria-label": "Naviga verso " + (s.name || s.addr) }, ico("nav"))));
@@ -2296,7 +2374,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("nvClose").addEventListener("click", closeNav);
   $("navSheet").addEventListener("click", (e) => { if (e.target === $("navSheet")) closeNav(); });
   $("proofSheet").addEventListener("click", (e) => { if (e.target === $("proofSheet")) closeProof(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("addSheet").hidden) closeAdd(); else if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
 
   // ---------- render: Rubrica ----------
   const kForm = $("clientForm");
@@ -2324,7 +2402,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         const L = (c.name[0] || "#").toUpperCase();
         if (!q && L !== letter && cl.length > 12) { letter = L; list.append(el("div", { class: "letter", text: L })); }
         const inGiro = S.giro.stops.some((s) => s.clientId === c.id && s.status === "todo");
-        const sel = S.sel.has(c.id), r = todayRule(c);
+        const sel = S.sel.has(c.id), h = hoursToday(c);
         const cb = el("input", { type: "checkbox", id: "cb-" + c.id, checked: sel || inGiro || null, disabled: inGiro || null, onchange: (e) => { if (e.target.checked) S.sel.add(c.id); else S.sel.delete(c.id); render(); } });
         const isEdit = S.clientEdit === c.id;
         list.append(el("div", { class: "client" + (sel ? " sel" : "") + (isEdit ? " editing" : ""), id: "row-" + c.id },
@@ -2333,11 +2411,13 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
             el("div", { class: "iname", text: c.name }), el("div", { class: "iaddr", text: c.addr }),
             el("div", { class: "chips", style: "margin-top:4px" },
               inGiro ? el("span", { class: "chip ok", text: "già nel giro" }) : null,
-              r.closed ? el("span", { class: "chip late", text: "chiuso oggi" }) : null,
-              c.from ? el("span", { class: "chip", text: "apre " + c.from }) : null,
-              !r.closed && r.until ? el("span", { class: "chip", text: "oggi chiude " + r.until }) : null,
-              c.lunch ? el("span", { class: "chip", text: `pausa ${c.lunch.from}–${c.lunch.to}` }) : null,
-              c.week && Object.keys(c.week).length ? el("span", { class: "chip tight", text: "orari per giorno" }) : null)),
+              h.closed ? el("span", { class: "chip late", text: "chiuso oggi" + (h.period && h.period.closed && !h.weekClosed ? " (" + periodName(h.period) + ")" : "") }) : null,
+              h.period && !h.period.closed ? el("span", { class: "chip tight", text: "oggi: " + periodName(h.period) }) : null,
+              !h.closed && h.from ? el("span", { class: "chip", text: "apre " + h.from }) : null,
+              !h.closed && h.until ? el("span", { class: "chip", text: "oggi chiude " + h.until }) : null,
+              !h.closed && h.lunchFrom && h.lunchTo ? el("span", { class: "chip", text: `pausa ${h.lunchFrom}–${h.lunchTo}` }) : null,
+              c.week && Object.keys(c.week).length ? el("span", { class: "chip tight", text: "orari per giorno" }) : null,
+              c.periods && c.periods.length ? el("span", { class: "chip tight", text: c.periods.length === 1 ? "1 periodo" : c.periods.length + " periodi" }) : null)),
           el("button", { class: "btn small ghost", type: "button", text: isEdit ? "Chiudi" : "Modifica", "aria-expanded": String(isEdit), onclick: () => editClient(c) })));
         if (isEdit) {
           list.append(el("div", { class: "client-edit" + (S.editAnim ? " anim" : ""), id: "edit-" + c.id }, el("div", { class: "cehead" }, el("span", { text: "Modifica cliente" })), kForm));
@@ -2363,6 +2443,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     $("kLf").value = (c.lunch && c.lunch.from) || ""; $("kLt").value = (c.lunch && c.lunch.to) || "";
     for (let d = 1; d <= 7; d++) { const w = c.week && c.week[d]; $("kd" + d + "c").checked = !!(w && w.closed); $("kd" + d + "u").value = (w && w.until) || ""; $("kd" + d + "u").disabled = !!(w && w.closed); }
     $("kWeek").open = !!(c.week && Object.keys(c.week).length);
+    S.kPeriods = clone(c.periods || []); clearPeriodForm(); renderPeriods(); $("kPer").open = S.kPeriods.length > 0;
     $("cbTitle").textContent = "Modifica cliente"; $("kCancel").hidden = false; $("kDelete").hidden = false; $("kDelete").textContent = "Elimina cliente";
     S.editAnim = true;
     renderRubrica();
@@ -2374,6 +2455,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     S.clientEdit = null; $("clientForm").reset();
     for (let d = 1; d <= 7; d++) $("kd" + d + "u").disabled = false;
     $("kWeek").open = false;
+    S.kPeriods = []; clearPeriodForm(); renderPeriods(); $("kPer").open = false;
     $("cbTitle").textContent = "Aggiungi un cliente"; $("kCancel").hidden = true; $("kDelete").hidden = true;
   }
 
@@ -2533,6 +2615,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("seSave").addEventListener("click", () => {
     const s = findStop(S.editId); if (!s) return;
     const cod = parseNum($("seCod").value);
+    if (s.from !== $("seFrom").value || s.until !== $("seUntil").value || s.lunchFrom !== $("seLf").value || s.lunchTo !== $("seLt").value) { s.oggiMod = true; s.closedToday = false; }
     s.from = $("seFrom").value; s.until = $("seUntil").value; s.lunchFrom = $("seLf").value; s.lunchTo = $("seLt").value; s.cod = cod > 0 ? cod : 0; s.note = $("seNote").value.trim();
     if (S.giro.planned) S.giro.dirty = true;
     S.editId = null; $("stopEdit").hidden = true; persist("giro"); render(); toast("Tappa aggiornata: ricalcola il giro");
@@ -2556,12 +2639,105 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("rSearch").addEventListener("search", (e) => { S.q = e.target.value; renderRubrica(); });
   $("rSearchForm").addEventListener("submit", (e) => { e.preventDefault(); S.q = $("rSearch").value; renderRubrica(); $("rSearch").blur(); });
   $("selClear").addEventListener("click", () => { S.sel.clear(); render(); });
-  $("selAdd").addEventListener("click", () => { const n = addClientsToGiro([...S.sel]); S.sel.clear(); S.q = ""; $("rSearch").value = ""; S.planMsg = S.addClosed && S.addClosed.length ? { t: `Attenzione, oggi ${S.addClosed.length === 1 ? "è chiuso" : "sono chiusi"}: ${S.addClosed.join(", ")}. ${S.addClosed.length === 1 ? "Toglilo" : "Toglili"} dal giro se non puoi passare; quando calcoli il giro ${S.addClosed.length === 1 ? "lo metto" : "li metto"} in fondo.`, k: "err" } : null; go("oggi"); toast(n === 1 ? "1 cliente aggiunto al giro" : `${n} clienti aggiunti al giro`); });
+  // confirmation of today's hours before adding the selected clients; changes are for today only
+  function finishAdd(ovs) {
+    const n = addClientsToGiro([...S.sel], ovs); S.sel.clear(); S.q = ""; $("rSearch").value = ""; S.planMsg = S.addClosed && S.addClosed.length ? { t: `Attenzione, oggi ${S.addClosed.length === 1 ? "è chiuso" : "sono chiusi"}: ${S.addClosed.join(", ")}. ${S.addClosed.length === 1 ? "Toglilo" : "Toglili"} dal giro se non puoi passare; quando calcoli il giro ${S.addClosed.length === 1 ? "lo metto" : "li metto"} in fondo.`, k: "err" } : null; go("oggi"); toast(n === 1 ? "1 cliente aggiunto al giro" : `${n} clienti aggiunti al giro`);
+  }
+  function addIds() { return [...S.sel].filter((id) => S.rubrica.clients.some((c) => c.id === id) && !S.giro.stops.some((s) => s.clientId === id && s.status === "todo")); }
+  $("selAdd").addEventListener("click", () => {
+    if (!addIds().length) { finishAdd({}); return; }
+    S.addOv = {}; S.addEdit = null; renderAddSheet();
+    $("addSheet").hidden = false; document.body.style.overflow = "hidden";
+  });
+  function closeAdd() { $("addSheet").hidden = true; document.body.style.overflow = ""; S.addEdit = null; }
+  function renderAddSheet() {
+    const ids = addIds(), d = new Date();
+    if (!ids.length) { closeAdd(); render(); return; }
+    $("adSub").textContent = "Oggi, " + d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }) + ". Controlla gli orari presi dalla rubrica: se oggi un cliente ha un orario diverso tocca «Modifica solo per oggi». La rubrica non cambia.";
+    $("adList").replaceChildren(...ids.map((id) => {
+      const c = S.rubrica.clients.find((x) => x.id === id), h = hoursToday(c), ov = S.addOv[id], editing = S.addEdit === id;
+      const kids = [el("div", {}, el("div", { class: "iname", text: c.name }), el("div", { class: "iaddr", text: c.addr }))];
+      if (ov) {
+        kids.push(el("div", { class: "chips" }, el("span", { class: "chip ok", text: "modificato solo per oggi" })), el("div", { class: "adhours", text: hoursText(ov) || "nessun orario: passo quando voglio" }));
+      } else {
+        if (h.closed) kids.push(el("div", { class: "adwarn", text: "Oggi risulta chiuso" + (h.weekClosed ? " (chiusura fissa " + (dowToday() === 7 ? "della " : "del ") + DAYS[dowToday() - 1].toLowerCase() + ")" : " (" + periodName(h.period) + ")") }));
+        else {
+          if (h.period) kids.push(el("div", { class: "chips" }, el("span", { class: "chip tight", text: "periodo: " + periodName(h.period) })));
+          kids.push(el("div", { class: "adhours", text: hoursText(h) || "Nessun orario in rubrica" }));
+        }
+      }
+      if (editing) {
+        const base = ov || (h.closed ? { from: "", until: "", lunchFrom: "", lunchTo: "" } : h);
+        const f = (k, lab, v) => el("label", { for: "ad" + k }, lab, el("input", { id: "ad" + k, type: "time", value: v || "" }));
+        kids.push(el("div", { class: "grid2" }, f("From", "Oggi apre alle", base.from), f("Until", "Oggi chiude alle", base.until), f("Lf", "Pausa dalle", base.lunchFrom), f("Lt", "alle", base.lunchTo)),
+          el("div", { class: "row" },
+            el("button", { class: "btn primary grow", type: "button", text: "Salva per oggi", onclick: () => {
+              const o = { from: $("adFrom").value, until: $("adUntil").value, lunchFrom: $("adLf").value, lunchTo: $("adLt").value };
+              if ((o.lunchFrom && !o.lunchTo) || (!o.lunchFrom && o.lunchTo) || (o.lunchFrom && o.lunchTo && toMin(o.lunchTo) <= toMin(o.lunchFrom))) { toast("Pausa: scrivi l'inizio e la fine, con la fine dopo l'inizio"); return; }
+              if (o.from && o.until && toMin(o.until) <= toMin(o.from)) { toast("L'ora di chiusura deve essere dopo quella di apertura"); return; }
+              S.addOv[id] = o; S.addEdit = null; renderAddSheet(); } }),
+            el("button", { class: "btn ghost", type: "button", text: "Annulla", onclick: () => { S.addEdit = null; renderAddSheet(); } })));
+      } else {
+        kids.push(el("div", { class: "adacts" },
+          el("button", { class: "btn small", type: "button", text: ov ? "Cambia di nuovo" : "Modifica solo per oggi", onclick: () => { S.addEdit = id; renderAddSheet(); const x = $("adFrom"); if (x) x.closest(".aditem").scrollIntoView({ block: "nearest" }); } }),
+          ov ? el("button", { class: "btn small ghost", type: "button", text: "Usa gli orari della rubrica", onclick: () => { delete S.addOv[id]; renderAddSheet(); } }) : null,
+          el("button", { class: "btn small ghost", type: "button", text: "Non aggiungere", onclick: () => { S.sel.delete(id); delete S.addOv[id]; renderAddSheet(); renderRubrica(); } })));
+      }
+      return el("div", { class: "aditem" + (h.closed && !ov ? " warn" : "") }, ...kids);
+    }));
+    $("adOk").textContent = ids.length === 1 ? "Conferma e aggiungi al giro" : `Conferma e aggiungi ${ids.length} al giro`;
+  }
+  $("adOk").addEventListener("click", () => {
+    if (S.addEdit) { toast("Prima salva o annulla la modifica aperta"); const x = $("adFrom"); if (x) x.closest(".aditem").scrollIntoView({ block: "nearest" }); return; }
+    const ovs = S.addOv || {}; closeAdd(); finishAdd(ovs);
+  });
+  $("adCancel").addEventListener("click", closeAdd);
+  $("adClose").addEventListener("click", closeAdd);
+  $("addSheet").addEventListener("click", (e) => { if (e.target === $("addSheet")) closeAdd(); });
 
   $("kDays").append(...DAYS.map((d, i) => el("div", { class: "dayrow" },
     el("span", { class: "dname", text: d }),
     el("label", { class: "check", for: "kd" + (i + 1) + "c" }, el("input", { type: "checkbox", id: "kd" + (i + 1) + "c", onchange: (e) => { $("kd" + (i + 1) + "u").disabled = e.target.checked; } }), "Chiuso"),
     el("input", { type: "time", id: "kd" + (i + 1) + "u", "aria-label": d + ": chiude alle" }))));
+  // ---------- periods of the year in the client form ----------
+  S.kPeriods = [];
+  function renderPeriods() {
+    const ps = (S.kPeriods || []).slice().sort((a, b) => (a.start.slice(5) < b.start.slice(5) ? -1 : 1));
+    $("kPerList").replaceChildren(...(ps.length ? ps.map((p) => el("div", { class: "peritem" },
+      el("div", { style: "min-width:0" }, el("div", { class: "ptitle", text: periodName(p) }), el("div", { class: "small muted", text: (p.name ? seasonRange(p) + " · " : "") + periodText(p) })),
+      el("button", { class: "btn small ghost danger", type: "button", text: "Elimina", onclick: () => { S.kPeriods = S.kPeriods.filter((x) => x !== p); renderPeriods(); } })))
+      : [el("p", { class: "small muted", text: "Nessun periodo: valgono sempre gli orari di sopra." })]));
+  }
+  function syncPeriodForm() {
+    const closed = $("pClosed").checked, nl = $("pNoLunch").checked;
+    for (const id of ["pFrom", "pUntil"]) $(id).disabled = closed;
+    for (const id of ["pLf", "pLt"]) $(id).disabled = closed || nl;
+    $("pNoLunch").disabled = closed;
+  }
+  function clearPeriodForm() {
+    for (const id of ["pName", "pStart", "pEnd", "pFrom", "pUntil", "pLf", "pLt"]) $(id).value = "";
+    $("pYearly").checked = true; $("pClosed").checked = false; $("pNoLunch").checked = false; syncPeriodForm();
+  }
+  // the period being typed: null when no date is set, { err } when incomplete, { p } when valid
+  function readPeriod() {
+    const start = $("pStart").value, end = $("pEnd").value, yearly = $("pYearly").checked, closed = $("pClosed").checked, nl = !closed && $("pNoLunch").checked;
+    if (!start && !end) return null;
+    if (!start || !end) return { err: "Periodo: scegli sia la data di inizio sia quella di fine" };
+    if (!yearly && end < start) return { err: "Periodo: la fine è prima dell'inizio" };
+    const from = closed ? "" : $("pFrom").value, until = closed ? "" : $("pUntil").value, lf = closed || nl ? "" : $("pLf").value, lt = closed || nl ? "" : $("pLt").value;
+    if ((lf && !lt) || (!lf && lt) || (lf && lt && toMin(lt) <= toMin(lf))) return { err: "Pausa del periodo: scrivi l'inizio e la fine, con la fine dopo l'inizio" };
+    if (from && until && toMin(until) <= toMin(from)) return { err: "Periodo: l'ora di chiusura deve essere dopo quella di apertura" };
+    return { p: { id: uid(), name: $("pName").value.trim(), start, end, yearly, closed, from, until, lunchFrom: lf, lunchTo: lt, noLunch: nl } };
+  }
+  $("pClosed").addEventListener("change", syncPeriodForm);
+  $("pNoLunch").addEventListener("change", syncPeriodForm);
+  $("pAdd").addEventListener("click", () => {
+    const r = readPeriod();
+    if (!r) { toast("Scegli le date del periodo"); return; }
+    if (r.err) { toast(r.err); return; }
+    S.kPeriods.push(r.p); clearPeriodForm(); renderPeriods(); toast("Periodo aggiunto: ricordati di salvare il cliente");
+  });
+  renderPeriods();
   // the form may sit inside the list (inline edit): rebuild the list only after the submit event has finished
   // saved with a plain button (no form submission): the form may sit inside the list while editing
   $("clientForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveClient(); });
@@ -2574,6 +2750,10 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     if ((lf && !lt) || (!lf && lt) || (lf && lt && toMin(lt) <= toMin(lf))) { toast("Pausa pranzo: scrivi l'inizio e la fine, con la fine dopo l'inizio"); $(lf ? "kLt" : "kLf").focus(); return; }
     const week = {};
     for (let d = 1; d <= 7; d++) { const u = $("kd" + d + "u").value; if ($("kd" + d + "c").checked) week[d] = { closed: true }; else if (u) week[d] = { until: u }; }
+    const pr = readPeriod(); if (pr && pr.err) { toast(pr.err); $("kPer").open = true; return; }
+    if (pr) { S.kPeriods.push(pr.p); clearPeriodForm(); }
+    const keep = S.kPeriods.filter((x) => x.yearly || x.end >= today());
+    data.periods = keep.length ? keep : null;
     data.lunch = lf && lt ? { from: lf, to: lt } : null;
     data.week = Object.keys(week).length ? week : null;
     const wasEdit = !!S.clientEdit;
@@ -2583,9 +2763,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         if (c.addr !== addr) { c.lat = null; c.lon = null; c.geoFor = ""; c.prec = ""; }
         Object.assign(c, data);
         // today's stops of this client follow the new hours
-        const r = todayRule(c);
         for (const s of S.giro.stops) if (s.clientId === c.id && s.status === "todo") {
-          Object.assign(s, { name: c.name, from: c.from || "", until: r.until, lunchFrom: (c.lunch && c.lunch.from) || "", lunchTo: (c.lunch && c.lunch.to) || "", closedToday: r.closed });
+          s.name = c.name;
+          if (!s.oggiMod) Object.assign(s, stopHours(c));
           if (S.giro.planned) S.giro.dirty = true;
           persist("giro");
         }
