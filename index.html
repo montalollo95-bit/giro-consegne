@@ -976,6 +976,8 @@ nav.tabs button { display: grid; justify-items: center; gap: 3px; padding: 4px 2
 nav.tabs .tico { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 999px; font-size: 1.35rem; }
 nav.tabs button[aria-selected="true"] { color: var(--rose); }
 nav.tabs button[aria-selected="true"] .tico { background: var(--blush); }
+.kbwarn { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 25; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+.kbwarn .in { max-width: 640px; margin: 0 auto; background: var(--surface); border: 2px solid var(--rose); border-radius: 20px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 8px 24px rgba(114,36,62,.25); }
 .toast { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); background: var(--plum); color: #FFFFFF; padding: 11px 18px; border-radius: 999px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); text-align: center; }
 .foot { font-size: .8rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .btn, nav.tabs .tico, .hero .navbtn, .hero .hbtn, .navmini { transition: background-color .15s, border-color .15s, color .15s; } }
@@ -1171,8 +1173,27 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </select></label>
       <p class="foot" id="speedNote"></p>
     </div>
+    <div class="panel" id="bkBox">
+      <h3>Copia dei dati</h3>
+      <p class="small muted">Salva in un file rubrica, giro, incassi, riepilogo e prove di consegna. Serve per passare dall'app sulla Home a Safari (i dati sono separati), per un telefono nuovo o prima di eliminare l'icona dalla Home.</p>
+      <button class="btn primary" type="button" id="bkSave">Salva una copia dei dati</button>
+      <label class="btn" for="bkFile">Ripristina da una copia</label>
+      <input id="bkFile" type="file" accept=".json,application/json,text/plain" class="sr">
+    </div>
+    <details class="panel fold" id="kbHelp">
+      <summary>La tastiera non si apre nell'app dalla Home</summary>
+      <div style="display:grid;gap:10px">
+        <p class="small">È un difetto noto di iOS, segnalato ad Apple e non ancora corretto: nelle app aggiunte alla schermata Home la tastiera a volte smette di comparire in tutti i campi, mentre in Safari funziona. Non dipende da Giro Consegne. Prova in quest'ordine:</p>
+        <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px">
+          <li>Riavvia l'iPhone (spegni e riaccendi). È il rimedio che funziona più spesso e non cancella nulla.</li>
+          <li>Se c'è un aggiornamento di iOS, installalo (Impostazioni, Generali, Aggiornamento software).</li>
+          <li>Se non basta: tocca qui sopra «Salva una copia dei dati», elimina l'icona dalla Home, apri l'indirizzo in Safari, aggiungilo di nuovo alla Home e nell'app nuova usa «Ripristina da una copia». Attenzione: eliminando l'icona si cancellano i dati salvati nell'app.</li>
+          <li>Nel frattempo puoi usare l'app in Safari. I dati di Safari sono separati da quelli dell'icona: portali con la copia dei dati.</li>
+        </ol>
+      </div>
+    </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · ricerca iPhone</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · copia dati e aiuto tastiera</p>
   </section>
 </div>
 
@@ -1229,6 +1250,12 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 </div></div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+
+<div class="kbwarn" id="kbWarn" role="alert" hidden><div class="in">
+  <strong>La tastiera non si apre?</strong>
+  <p class="small">È un difetto noto di iOS nelle app aggiunte alla Home, non di Giro Consegne. Di solito si risolve riavviando l'iPhone.</p>
+  <div class="row"><button class="btn primary" type="button" id="kbHow">Cosa fare</button><button class="btn ghost" type="button" id="kbX">Chiudi</button></div>
+</div></div>
 
 <nav class="tabs" aria-label="Sezioni">
   <div class="in" role="tablist">
@@ -2761,6 +2788,55 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       if (!field || !field.matches(TEXTY) || document.activeElement === field) return;
       field.focus();
     }, { passive: false, capture: true });
+  })();
+  // ---------- copy of the data (file) ----------
+  $("bkSave").addEventListener("click", async () => {
+    const o = { app: "giro-consegne", v: 1, at: new Date().toISOString() };
+    KEYS.forEach((k) => (o[k] = S[k]));
+    if (store.mode !== "db") o.proofs = localProofs();
+    const name = "giro-consegne-copia-" + today() + ".json", txt = JSON.stringify(o);
+    let file = null; try { file = new File([txt], name, { type: "application/json" }); } catch {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Copia dati Giro Consegne" }); toast("Copia pronta: sceglila in File o inviala a te stesso"); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(new Blob([txt], { type: "application/json" })), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000);
+    toast("Copia dei dati scaricata");
+  });
+  $("bkFile").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    let o = null; try { o = JSON.parse(await f.text()); } catch {}
+    if (!o || o.app !== "giro-consegne" || !o.rubrica) { toast("Questo file non è una copia dei dati di Giro Consegne"); return; }
+    const n = Array.isArray(o.rubrica.clients) ? o.rubrica.clients.length : 0, when = o.at ? new Date(o.at).toLocaleString("it-IT") : "data sconosciuta";
+    if (!confirm(`Sostituire i dati di questo telefono con la copia del ${when} (${n} ${n === 1 ? "cliente" : "clienti"})? I dati attuali di questo telefono verranno sovrascritti.`)) return;
+    KEYS.forEach((k) => { if (o[k]) { S[k] = adopt(k, o[k]); persist(k); } });
+    if (o.proofs && typeof o.proofs === "object") {
+      if (store.mode === "db" && store.proofs) { for (const p of Object.values(o.proofs)) { try { await saveProof(p); } catch {} } }
+      else { try { localStorage.setItem(LS_PROOF, JSON.stringify(Object.assign(localProofs(), o.proofs))); } catch {} }
+    }
+    S.sel.clear(); S.q = ""; $("rSearch").value = ""; S.clientEdit = null;
+    render(); toast("Dati ripristinati");
+  });
+
+  // ---------- iPhone Home Screen app: tell when iOS does not show the keyboard ----------
+  (() => {
+    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    const vv = window.visualViewport; if (!standalone || !vv) return;
+    const KB = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="password"], textarea';
+    let shown = false;
+    document.addEventListener("focusin", (e) => {
+      const f = e.target; if (shown || !f.matches || !f.matches(KB)) return;
+      const h0 = Math.max(vv.height, window.innerHeight);
+      setTimeout(() => {
+        if (shown || document.activeElement !== f) return;
+        if (vv.height < h0 - 120) return; // the keyboard is up
+        shown = true; $("kbWarn").hidden = false;
+      }, 1500);
+    });
+    const hide = () => { $("kbWarn").hidden = true; };
+    $("kbX").addEventListener("click", hide);
+    $("kbHow").addEventListener("click", () => { hide(); if (document.activeElement) document.activeElement.blur(); go("impostazioni"); $("kbHelp").open = true; setTimeout(() => $("kbHelp").scrollIntoView({ block: "start" }), 50); });
   })();
   // ---------- start ----------
   loadLocal();
