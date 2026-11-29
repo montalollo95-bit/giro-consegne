@@ -1117,7 +1117,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         </details>
         <details class="dayset" id="kPer">
           <summary>Orari per periodo (stagione, ferie)</summary>
-          <p class="foot">Nel periodo scelto valgono questi orari al posto di quelli di sempre; lascia vuoto quello che non cambia. Le chiusure fisse e gli orari dei singoli giorni della settimana valgono anche nei periodi.</p>
+          <p class="foot">Nel periodo scelto valgono questi orari al posto di quelli di sempre, anche al posto degli orari diversi per giorno; lascia vuoto quello che non cambia. Le chiusure fisse della settimana valgono anche nei periodi.</p>
           <div id="kPerList" class="perlist"></div>
           <div class="peradd">
             <label for="pName">Nome del periodo (facoltativo)<input id="pName" placeholder="Orario estivo, ferie…"></label>
@@ -1237,7 +1237,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · orari per periodo e conferma orari</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · orario del periodo prevale</p>
   </section>
 </div>
 
@@ -1586,13 +1586,13 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     }) || null;
   }
   // today's hours for a client: usual hours, replaced by the period ones (empty fields keep the usual);
-  // fixed weekly closures and the closing time of a weekday apply in every period
+  // in a period its closing time wins over the weekday one; fixed weekly closures apply in every period
   function hoursToday(c) {
     const p = periodOn(c, today()), w = c && c.week && c.week[dowToday()];
     let lunch = (c && c.lunch) || null;
     if (p && !p.closed) { if (p.noLunch) lunch = null; else if (p.lunchFrom && p.lunchTo) lunch = { from: p.lunchFrom, to: p.lunchTo }; }
     return { period: p, weekClosed: !!(w && w.closed), closed: !!(w && w.closed) || !!(p && p.closed),
-      from: (p && !p.closed && p.from) || (c && c.from) || "", until: (w && w.until) || (p && !p.closed && p.until) || (c && c.until) || "",
+      from: (p && !p.closed && p.from) || (c && c.from) || "", until: (p && !p.closed && p.until) || (w && w.until) || (c && c.until) || "",
       lunchFrom: lunch ? lunch.from : "", lunchTo: lunch ? lunch.to : "" };
   }
   function todayRule(c) { const h = hoursToday(c); return { closed: h.closed, until: h.until }; }
