@@ -752,9 +752,15 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; display: grid; gap: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .between { justify-content: space-between; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-@media (max-width: 420px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.grid2 > *, .grid3 > * { min-width: 0; }
+input[type="time"], input[type="date"], input[type="number"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.searchbox { position: relative; display: block; }
+.searchbox svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+.searchbox input { padding-left: 44px; }
 label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); min-width: 0; }
 label.check { display: flex; align-items: center; gap: 10px; font-size: 1rem; color: var(--ink); font-weight: 500; }
 input, textarea, select {
@@ -968,7 +974,7 @@ nav.tabs button { display: grid; justify-items: center; gap: 3px; padding: 4px 2
 nav.tabs .tico { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 999px; font-size: 1.35rem; }
 nav.tabs button[aria-selected="true"] { color: var(--rose); }
 nav.tabs button[aria-selected="true"] .tico { background: var(--blush); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); background: var(--plum); color: #FFFFFF; padding: 11px 18px; border-radius: 999px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); text-align: center; }
+.toast { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); background: var(--plum); color: #FFFFFF; padding: 11px 18px; border-radius: 999px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); text-align: center; }
 .foot { font-size: .8rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .btn, nav.tabs .tico, .hero .navbtn, .hero .hbtn, .navmini { transition: background-color .15s, border-color .15s, color .15s; } }
 .hero .hlinks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
@@ -1071,7 +1077,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         <div id="impPrev" style="display:grid;gap:10px" hidden></div>
       </div>
     </details>
-    <input id="rSearch" type="search" placeholder="Cerca per nome o via" aria-label="Cerca cliente">
+    <label class="searchbox" for="rSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="rSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Cerca per nome o via" aria-label="Cerca cliente"></label>
     <div id="rList"></div>
 
     <details class="panel fold" id="clientBox">
@@ -1094,7 +1100,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         </details>
         <label for="kNote">Nota fissa<input id="kNote" placeholder="Citofono 3, scarico sul retro, chiuso il lunedì"></label>
         <div class="row">
-          <button class="btn primary grow" type="submit" id="kSubmit">Salva cliente</button>
+          <button class="btn primary grow" type="button" id="kSubmit">Salva cliente</button>
           <button class="btn ghost" type="button" id="kCancel" hidden>Annulla</button>
           <button class="btn ghost danger" type="button" id="kDelete" hidden>Elimina cliente</button>
         </div>
@@ -1158,6 +1164,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
       <label class="check" for="retBase"><input id="retBase" type="checkbox"> A fine giro torno al punto di partenza</label>
       <label class="check" for="needProof"><input id="needProof" type="checkbox"> Apri sempre firma, nome e foto quando chiudo una tappa</label>
+      <label for="navApp">Navigatore quando tocchi Naviga<select id="navApp">
+        <option value="">Chiedi ogni volta</option><option value="google">Google Maps</option><option value="apple">Mappe di Apple</option><option value="waze">Waze</option>
+      </select></label>
       <p class="foot" id="speedNote"></p>
     </div>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
@@ -1190,6 +1199,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 </div>
 
 <!-- proof viewer -->
+<div class="sheet" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nvTitle">
+  <div class="sheetin">
+    <div class="row between" style="flex-wrap:nowrap">
+      <h2 id="nvTitle">Con quale navigatore?</h2>
+      <button class="iconbtn" id="nvClose" type="button" aria-label="Chiudi"><span data-icon="x"></span></button>
+    </div>
+    <div class="iaddr" id="nvAddr"></div>
+    <div id="nvList" style="display:grid;gap:10px"></div>
+    <label class="check" for="nvRemember"><input id="nvRemember" type="checkbox"> Usa sempre questo (lo cambi in Impostazioni)</label>
+  </div>
+</div>
 <div class="sheet" id="proofSheet" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle">
   <div class="sheetin">
     <div class="row between" style="flex-wrap:nowrap">
@@ -1309,10 +1329,16 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   const ROAD = 1.3;
   const hasGeo = (p) => !!p && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon);
   const gmaps = (addr) => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(addr);
+  // navigation apps: links that open the app on the phone when it is installed
+  const NAV = {
+    google: { label: "Google Maps", url: (a) => gmaps(a) + "&dir_action=navigate" },
+    apple: { label: "Mappe di Apple", url: (a) => "https://maps.apple.com/?daddr=" + encodeURIComponent(a) + "&dirflg=d" },
+    waze: { label: "Waze", url: (a) => "https://waze.com/ul?q=" + encodeURIComponent(a) + "&navigate=yes" },
+  };
 
   // ---------- state ----------
   const def = {
-    settings: () => ({ start: { addr: "", time: "08:00", lat: null, lon: null, geoFor: "", prec: "" }, speed: 30, stopMin: 5, returnToBase: true, needProof: false, v3: true }),
+    settings: () => ({ start: { addr: "", time: "08:00", lat: null, lon: null, geoFor: "", prec: "" }, speed: 30, stopMin: 5, returnToBase: true, needProof: false, navApp: "", v3: true }),
     giro: () => ({ day: today(), planned: false, dirty: false, startedAt: null, stops: [] }),
     rubrica: () => ({ clients: [] }),
     cod: () => ({ items: [] }),
@@ -1719,6 +1745,19 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
   function armConfirm(key) { S.confirm = key; render(); setTimeout(() => { if (S.confirm === key) { S.confirm = null; render(); } }, 3500); }
   function markStarted() { if (S.giro.startedAt == null) { S.giro.startedAt = nowMin(); persist("giro"); setTimeout(render, 50); } }
+  // "Naviga": opens the chosen navigator directly, or asks which one
+  function navLink(addr, attrs, ...kids) {
+    const app = NAV[S.settings.navApp];
+    return el("a", Object.assign({ href: (app || NAV.google).url(addr), target: "_blank", rel: "noopener",
+      onclick: (e) => { if (NAV[S.settings.navApp]) { markStarted(); return; } e.preventDefault(); openNav(addr); } }, attrs), ...kids);
+  }
+  function openNav(addr) {
+    $("nvAddr").textContent = addr; $("nvRemember").checked = false;
+    $("nvList").replaceChildren(...Object.entries(NAV).map(([k, v]) => el("a", { class: "btn" + (k === "google" ? " primary" : ""), href: v.url(addr), target: "_blank", rel: "noopener",
+      onclick: () => { if ($("nvRemember").checked) { S.settings.navApp = k; persist("settings"); renderSettings(); } markStarted(); closeNav(); } }, ico("nav"), v.label)));
+    $("navSheet").hidden = false; document.body.style.overflow = "hidden";
+  }
+  function closeNav() { $("navSheet").hidden = true; document.body.style.overflow = ""; }
 
   function markDone(stop, status, codAmount, proofInfo) {
     stop.status = status; stop.doneAt = nowMin();
@@ -1848,13 +1887,13 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     }
 
     if (done.length) {
-      const d = el("details", { class: "panel fold" }, el("summary", { text: `Fatte oggi (${done.length})` }));
+      const d = el("details", { class: "panel fold", open: S.doneOpen || null, ontoggle: (e) => { S.doneOpen = e.target.open; } }, el("summary", { text: `Fatte oggi (${done.length})` }));
       const list = el("div", { class: "list" });
       for (const s of [...done].reverse()) {
         const ok = s.status === "done";
         list.append(el("div", { class: "item" }, el("div", { class: "itemhead", style: "cursor:default;padding-right:14px" },
           el("div", { class: "plate " + (ok ? "off" : "bad") }, ico(ok ? "check" : "x")),
-          el("div", { style: "min-width:0" }, el("div", { class: "iname", text: s.name || s.addr }), el("div", { class: "iaddr", text: (ok ? KW(s).doneAt : KW(s).failAt) + fmtMin(s.doneAt) + (s.proof && s.proof.who ? " · ritirato da " + s.proof.who : "") + (s.codTaken ? " · incassati " + fmtEur(s.codTaken) : "") })),
+          el("div", { style: "min-width:0" }, el("div", { class: "iname", text: s.name || s.addr }), el("div", { class: "iaddr", text: (ok ? KW(s).doneAt : KW(s).failAt) + fmtMin(s.doneAt) + (s.proof && s.proof.who ? (isCons(s) ? " · ritirato da " : " · pacco dato da ") + s.proof.who : "") + (s.codTaken ? " · incassati " + fmtEur(s.codTaken) : "") })),
           el("div", { class: "row", style: "gap:6px;flex-wrap:nowrap" },
             s.proof ? el("button", { class: "btn small", type: "button", onclick: () => openProof(s.id) }, ico("signature"), "Prova") : null,
             el("button", { class: "btn small ghost", type: "button", text: "Riapri", onclick: () => undoStop(s) })))));
@@ -1882,7 +1921,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         info && info.wait > 2 ? el("span", { class: "fact tight", text: `apre alle ${fmtMin(info.eta)}` }) : null,
         s.cod > 0 ? el("span", { class: "fact" }, ico("coins"), fmtEur(s.cod)) : null),
       s.note ? el("div", { class: "note", text: s.note }) : null,
-      el("a", { class: "navbtn", href: gmaps(s.addr), target: "_blank", rel: "noopener", onclick: markStarted }, ico("nav"), "Naviga"),
+      navLink(s.addr, { class: "navbtn" }, ico("nav"), "Naviga"),
       el("div", { class: "two" },
         el("button", { class: "hbtn solid", type: "button", onclick: () => closeStop(s) }, ico("check"), KW(s).done),
         el("button", { class: "hbtn", type: "button", text: KW(s).fail, onclick: () => markDone(s, "failed", 0) })),
@@ -1900,7 +1939,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       el("div", { class: "iright" }, s.closedToday ? el("span", { class: "chip late", text: "chiuso oggi" }) : null, isCons(s) ? el("span", { class: "chip tight", text: "consegna" }) : null, info && ready ? el("span", { class: "eta", text: fmtMin(info.eta) }) : null, ch && ch.cls !== "ok" ? el("span", { class: "chip " + ch.cls, text: ch.t }) : null,
         s.geoFor === s.addr && !hasGeo(s) ? el("span", { class: "chip late", text: "indirizzo non trovato" }) : null));
     const item = el("div", { class: "item", id: "item-" + s.id },
-      el("div", { class: "itemrow" }, head, el("a", { class: "navmini", href: gmaps(s.addr), target: "_blank", rel: "noopener", "aria-label": "Naviga verso " + (s.name || s.addr), onclick: markStarted }, ico("nav"))));
+      el("div", { class: "itemrow" }, head, navLink(s.addr, { class: "navmini", "aria-label": "Naviga verso " + (s.name || s.addr) }, ico("nav"))));
     if (open) {
       const delKey = "del-" + s.id;
       item.append(el("div", { class: "itembody" },
@@ -2011,7 +2050,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
           sel.status === "done" ? el("span", { class: "chip ok", text: "consegnata alle " + fmtMin(sel.doneAt) }) : null,
           sel.status === "failed" ? el("span", { class: "chip late", text: "non consegnata" }) : null),
         sel.status === "todo" ? el("div", { class: "row" },
-          el("a", { class: "btn primary grow", href: gmaps(sel.addr), target: "_blank", rel: "noopener", onclick: markStarted }, ico("nav"), "Naviga qui"),
+          navLink(sel.addr, { class: "btn primary grow" }, ico("nav"), "Naviga qui"),
           el("button", { class: "btn grow", type: "button", text: "Vedi nell'elenco", onclick: () => { S.open = sel.id; S.mapSel = null; render(); const it = $("item-" + sel.id); if (it) it.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); } }))
           : sel.proof ? el("button", { class: "btn", type: "button", onclick: () => openProof(sel.id) }, ico("signature"), "Vedi la prova di consegna") : null));
     } else {
@@ -2173,7 +2212,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     body.replaceChildren(
       el("div", {}, el("div", { class: "iname", text: p.customer || "" }), el("div", { class: "iaddr", text: p.addr || "" })),
       el("div", { class: "stamp" }, ico("clock"), el("span", { text: (p.kind === "ritiro" ? "Ritirato " : "Consegnata ") + (p.stamp || new Date(p.ts).toLocaleString("it-IT")) })),
-      p.who ? el("div", {}, el("span", { class: "lblx", text: "Ritirato da " }), el("strong", { text: p.who })) : null,
+      p.who ? el("div", {}, el("span", { class: "lblx", text: p.kind === "ritiro" ? "Pacco dato da " : "Ritirato da " }), el("strong", { text: p.who })) : null,
       p.cod > 0 ? el("div", {}, el("span", { class: "lblx", text: "Contrassegno incassato " }), el("strong", { text: fmtEur(p.cod) })) : null,
       sigSrc ? el("div", { class: "sigwrap" }, el("span", { class: "lblx", text: "Firma" }), el("img", { class: "proofimg", src: sigSrc, alt: "Firma del destinatario" })) : null,
       photoSrc ? el("div", { class: "sigwrap" }, el("span", { class: "lblx", text: "Foto" }), el("img", { class: "proofimg", src: photoSrc, alt: "Foto della consegna" })) : null,
@@ -2181,8 +2220,10 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
   function closeProof() { $("proofSheet").hidden = true; document.body.style.overflow = ""; }
   $("pvClose").addEventListener("click", closeProof);
+  $("nvClose").addEventListener("click", closeNav);
+  $("navSheet").addEventListener("click", (e) => { if (e.target === $("navSheet")) closeNav(); });
   $("proofSheet").addEventListener("click", (e) => { if (e.target === $("proofSheet")) closeProof(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
 
   // ---------- render: Rubrica ----------
   const kForm = $("clientForm");
@@ -2233,7 +2274,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     }
     // while a client is edited inline, the bottom "add" box is not needed
     $("clientBox").hidden = inlineDone;
-    if (keepFocus && document.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true });
+    // give the cursor back only while the form stays open under its row (never inside the closed box below)
+    if (keepFocus && inlineDone && kForm.contains(keepFocus) && document.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true });
     const n = S.sel.size;
     $("selBar").hidden = !(S.tab === "rubrica" && n);
     $("selAdd").textContent = `Aggiungi ${n} al giro`;
@@ -2382,6 +2424,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       ? `Velocità calcolata da ${si.n} tratte reali tra una tappa e l'altra, togliendo ${s.stopMin} minuti di sosta. Si aggiorna da sola a ogni tappa chiusa.`
       : `Per ora uso 30 km/h. Dopo le prime 3 tratte la calcolo da sola dai tuoi tempi reali tra una tappa e l'altra, togliendo ${s.stopMin} minuti di sosta${si.n ? ` (tratte registrate finora: ${si.n})` : ""}.`;
     $("retBase").checked = !!s.returnToBase; $("needProof").checked = !!s.needProof;
+    $("navApp").value = NAV[s.navApp] ? s.navApp : "";
   }
 
   function render() {
@@ -2407,9 +2450,10 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     s.start.time = $("startTime").value || s.start.time;
     const sm = Number($("stopMin").value); if (sm >= 0 && sm <= 120) s.stopMin = sm;
     s.returnToBase = $("retBase").checked; s.needProof = $("needProof").checked;
+    s.navApp = NAV[$("navApp").value] ? $("navApp").value : "";
     persist("settings"); persist("giro"); render(); toast("Impostazioni salvate");
   };
-  ["startAddr", "startTime", "stopMin", "retBase", "needProof"].forEach((id) => $(id).addEventListener("change", onSetting));
+  ["startAddr", "startTime", "stopMin", "retBase", "needProof", "navApp"].forEach((id) => $(id).addEventListener("change", onSetting));
 
   $("seClose").addEventListener("click", () => { S.editId = null; $("stopEdit").hidden = true; });
   $("seSave").addEventListener("click", () => {
@@ -2442,9 +2486,13 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     el("span", { class: "dname", text: d }),
     el("label", { class: "check", for: "kd" + (i + 1) + "c" }, el("input", { type: "checkbox", id: "kd" + (i + 1) + "c", onchange: (e) => { $("kd" + (i + 1) + "u").disabled = e.target.checked; } }), "Chiuso"),
     el("input", { type: "time", id: "kd" + (i + 1) + "u", "aria-label": d + ": chiude alle" }))));
-  $("clientForm").addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const name = $("kName").value.trim(), addr = $("kAddr").value.trim(); if (!name || !addr) return;
+  // the form may sit inside the list (inline edit): rebuild the list only after the submit event has finished
+  // saved with a plain button (no form submission): the form may sit inside the list while editing
+  $("clientForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveClient(); });
+  $("kSubmit").addEventListener("click", () => saveClient());
+  function saveClient() {
+    const name = $("kName").value.trim(), addr = $("kAddr").value.trim();
+    if (!name || !addr) { toast(!name ? "Scrivi il nome del cliente" : "Scrivi l'indirizzo del cliente"); $(!name ? "kName" : "kAddr").focus(); return; }
     const data = { name, addr, from: $("kFrom").value, until: $("kUntil").value, note: $("kNote").value.trim() };
     const lf = $("kLf").value, lt = $("kLt").value;
     if ((lf && !lt) || (!lf && lt) || (lf && lt && toMin(lt) <= toMin(lf))) { toast("Pausa pranzo: scrivi l'inizio e la fine, con la fine dopo l'inizio"); $(lf ? "kLt" : "kLf").focus(); return; }
@@ -2472,7 +2520,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       toast("Cliente salvato in rubrica");
     }
     resetClientForm(); if (wasEdit) $("clientBox").open = false; persist("rubrica"); render(); if (!wasEdit) $("kName").focus();
-  });
+  }
   $("kCancel").addEventListener("click", () => { resetClientForm(); $("clientBox").open = false; renderRubrica(); });
   $("kDelete").addEventListener("click", () => {
     if (S.confirm === "kdel") { S.rubrica.clients = S.rubrica.clients.filter((c) => c.id !== S.clientEdit); S.sel.delete(S.clientEdit); S.confirm = null; resetClientForm(); $("clientBox").open = false; persist("rubrica"); render(); toast("Cliente eliminato"); }
@@ -2688,6 +2736,23 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     S.imp = Object.assign(mapRows(parseDelimited(t), S.rubrica.clients), { src: "Righe incollate" }); renderImport();
   });
 
+  // ---------- iPhone: a short tap on a text field always opens the keyboard ----------
+  (() => {
+    const TEXTY = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([disabled]), textarea:not([disabled])';
+    let t0 = null;
+    document.addEventListener("touchstart", (e) => { const t = e.touches[0]; t0 = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true, capture: true });
+    document.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0]; if (!t0 || !t) return;
+      const moved = Math.hypot(t.clientX - t0.x, t.clientY - t0.y), long = Date.now() - t0.at; t0 = null;
+      if (moved > 10 || long > 800) return;
+      const stack = document.elementsFromPoint ? document.elementsFromPoint(t.clientX, t.clientY) : [];
+      const field = stack.find((n) => n.matches && n.matches(TEXTY));
+      if (!field || document.activeElement === field) return;
+      const top = stack[0];
+      if (top && top !== field && top.closest("button, a, select, summary, " + TEXTY) && !top.closest("label")) return;
+      field.focus();
+    }, { passive: true, capture: true });
+  })();
   // ---------- start ----------
   loadLocal();
   render();
