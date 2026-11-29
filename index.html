@@ -746,7 +746,7 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .topright { display: flex; gap: 8px; align-items: center; }
 .cashpill { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 1rem; font-weight: 700; background: var(--blush); border: none; border-radius: 999px; padding: 8px 14px; cursor: pointer; color: var(--plum-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cashpill svg { font-size: 1.15rem; }
-.iconbtn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--plum-ink); display: grid; place-items: center; cursor: pointer; font-size: 1.3rem; font-family: var(--body); flex: none; }
+.iconbtn { width: 44px; height: 44px; border-radius: 999px; border: none; background: transparent; color: var(--plum-ink); display: grid; place-items: center; cursor: pointer; font-size: 1.3rem; font-family: var(--body); flex: none; }
 .iconbtn[disabled] { opacity: .4; cursor: default; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; display: grid; gap: 12px; }
@@ -775,11 +775,11 @@ input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; accent-color:
 input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible, label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .btn {
   font: inherit; font-weight: 600; font-size: 1rem; border-radius: 999px; min-height: 50px; padding: 10px 20px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--plum-ink); cursor: pointer;
+  border: none; background: var(--blush); color: var(--plum-ink); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; text-align: center;
 }
 .btn svg { font-size: 1.2em; }
-.btn:hover { border-color: var(--rose); }
+@media (hover: hover) { .btn:hover { filter: brightness(.97); } .btn.ghost:hover { background: var(--blush); filter: none; } }
 .btn.primary { background: var(--rose); border-color: var(--rose); color: var(--on-rose); }
 .btn.primary:hover { background: var(--rose-deep); border-color: var(--rose-deep); }
 .btn.plum { background: var(--plum); border-color: var(--plum); color: #FFFFFF; }
@@ -824,7 +824,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visibl
 .hero .navbtn svg { font-size: 1.5rem; }
 .hero .navbtn:hover { background: #FFF5F8; }
 .hero .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
-.hero .hbtn { min-height: 54px; border-radius: 999px; border: 2px solid rgba(255,255,255,.75); background: transparent; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 1.02rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hero .hbtn { min-height: 54px; border-radius: 999px; border: none; background: rgba(255,255,255,.2); color: #FFFFFF; font: inherit; font-weight: 700; font-size: 1.02rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .hero .hbtn svg { font-size: 1.25rem; }
 .hero .hbtn.solid { background: #72243E; border-color: #72243E; }
 .hero .hbtn.solid:hover { background: #5E1C33; }
@@ -1237,7 +1237,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · orario del periodo prevale</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · pulsanti senza bordi</p>
   </section>
 </div>
 
