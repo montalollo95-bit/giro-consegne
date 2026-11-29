@@ -978,6 +978,7 @@ nav.tabs button[aria-selected="true"] { color: var(--rose); }
 nav.tabs button[aria-selected="true"] .tico { background: var(--blush); }
 .kbwarn { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 25; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
 .kbwarn .in { max-width: 640px; margin: 0 auto; background: var(--surface); border: 2px solid var(--rose); border-radius: 20px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 8px 24px rgba(114,36,62,.25); }
+.dglog { margin: 0; font: 12px/1.35 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; background: var(--sunk); color: var(--ink); border-radius: 12px; padding: 10px; max-height: 320px; overflow: auto; -webkit-user-select: text; user-select: text; }
 .toast { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); background: var(--plum); color: #FFFFFF; padding: 11px 18px; border-radius: 999px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); text-align: center; }
 .foot { font-size: .8rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .btn, nav.tabs .tico, .hero .navbtn, .hero .hbtn, .navmini { transition: background-color .15s, border-color .15s, color .15s; } }
@@ -1183,7 +1184,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     <details class="panel fold" id="kbHelp">
       <summary>La tastiera non si apre nell'app dalla Home</summary>
       <div style="display:grid;gap:10px">
-        <p class="small">È un difetto noto di iOS, segnalato ad Apple e non ancora corretto: nelle app aggiunte alla schermata Home la tastiera a volte smette di comparire in tutti i campi, mentre in Safari funziona. Non dipende da Giro Consegne. Prova in quest'ordine:</p>
+        <p class="small">È un difetto noto di iOS, segnalato ad Apple e non ancora corretto: nelle app aggiunte alla schermata Home la tastiera a volte smette di comparire in tutti i campi, mentre in Safari funziona, e può colpire anche una sola app. La causa per Giro Consegne non è ancora certa: se il riavvio non basta, usa la Diagnostica tastiera qui sotto. Prova in quest'ordine:</p>
         <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px">
           <li>Riavvia l'iPhone (spegni e riaccendi). È il rimedio che funziona più spesso e non cancella nulla.</li>
           <li>Se c'è un aggiornamento di iOS, installalo (Impostazioni, Generali, Aggiornamento software).</li>
@@ -1192,8 +1193,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         </ol>
       </div>
     </details>
+    <details class="panel fold" id="dgBox">
+      <summary>Diagnostica tastiera</summary>
+      <div style="display:grid;gap:10px">
+        <p class="small muted">Tocca una volta il campo di prova, poi apri «Aggiungi un cliente» in Rubrica e tocca il campo Nome, torna qui e fai uno screenshot di questo riquadro.</p>
+        <input id="dgField" placeholder="Campo di prova: toccami" autocomplete="off" aria-label="Campo di prova">
+        <pre id="dgLog" class="dglog"></pre>
+        <button class="btn ghost" type="button" id="dgClear">Azzera l'elenco</button>
+      </div>
+    </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · copia dati e aiuto tastiera</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · diagnostica tastiera</p>
   </section>
 </div>
 
@@ -1253,7 +1263,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 
 <div class="kbwarn" id="kbWarn" role="alert" hidden><div class="in">
   <strong>La tastiera non si apre?</strong>
-  <p class="small">È un difetto noto di iOS nelle app aggiunte alla Home, non di Giro Consegne. Di solito si risolve riavviando l'iPhone.</p>
+  <p class="small">Può essere un difetto noto di iOS nelle app aggiunte alla Home: prova a riavviare l'iPhone. Se continua, usa Impostazioni › Diagnostica tastiera.</p>
   <div class="row"><button class="btn primary" type="button" id="kbHow">Cosa fare</button><button class="btn ghost" type="button" id="kbX">Chiudi</button></div>
 </div></div>
 
@@ -1266,6 +1276,28 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   </div>
 </nav>
 
+<script>/* keyboard diagnostics: records taps, focus and viewport changes from the very start */
+(function () {
+  var L = [], t0 = Date.now(), lastH = 0;
+  function d(n) { if (!n || !n.tagName) return n ? String(n.nodeName || n) : "nessuno"; var s = n.tagName.toLowerCase(); if (n.id) s += "#" + n.id; else if (typeof n.className === "string" && n.className) s += "." + n.className.split(" ")[0]; if (n.type && n.tagName === "INPUT") s += "[" + n.type + "]"; return s; }
+  function vvh() { var v = window.visualViewport; return v ? Math.round(v.height) : "-"; }
+  function info() { var sa = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); return "App Home: " + (sa ? "sì" : "no") + " | finestra " + innerWidth + "x" + innerHeight + " | vista " + vvh() + " | attivo: " + d(document.activeElement) + "\n" + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "") + "\n----"; }
+  function show() { var o = document.getElementById("dgLog"); if (o) o.textContent = info() + "\n" + L.slice().reverse().join("\n"); }
+  function log(m) { L.push(((Date.now() - t0) / 1000).toFixed(1) + "s " + m); if (L.length > 60) L.shift(); var o = document.getElementById("dgLog"); if (o && o.offsetParent) show(); }
+  window.__dg = { show: show, clear: function () { L = []; show(); } };
+  document.addEventListener("touchstart", function (e) { log("tocco su " + d(e.target)); }, { capture: true, passive: true });
+  document.addEventListener("touchend", function (e) { setTimeout(function () { log("fine tocco " + d(e.target) + (e.defaultPrevented ? " BLOCCATO" : "")); }, 0); }, { capture: true, passive: true });
+  document.addEventListener("click", function (e) { log("click " + d(e.target)); }, true);
+  window.addEventListener("click", function (e) { if (e.defaultPrevented) log("click bloccato su " + d(e.target)); });
+  document.addEventListener("focusin", function (e) { log("FOCUS " + d(e.target) + " (vista " + vvh() + ")"); }, true);
+  document.addEventListener("focusout", function (e) { log("perde focus " + d(e.target) + " -> " + d(e.relatedTarget)); }, true);
+  if (window.visualViewport) visualViewport.addEventListener("resize", function () { var h = vvh(); if (Math.abs(h - lastH) > 40) { lastH = h; log("vista alta " + h + (h < innerHeight - 120 ? " (tastiera su)" : "")); } });
+  window.addEventListener("error", function (e) { log("ERRORE " + e.message + " riga " + e.lineno); });
+  window.addEventListener("unhandledrejection", function (e) { log("ERRORE promessa " + (e.reason && (e.reason.message || e.reason.code) || e.reason)); });
+  document.addEventListener("visibilitychange", function () { log("app " + (document.hidden ? "in secondo piano" : "di nuovo aperta")); });
+  log("avvio");
+})();
+</script>
 <script>/* Leaflet 1.9.4, https://leafletjs.com (c) 2010-2023 Vladimir Agafonkin, BSD-2-Clause */
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -2838,6 +2870,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     $("kbX").addEventListener("click", hide);
     $("kbHow").addEventListener("click", () => { hide(); if (document.activeElement) document.activeElement.blur(); go("impostazioni"); $("kbHelp").open = true; setTimeout(() => $("kbHelp").scrollIntoView({ block: "start" }), 50); });
   })();
+  $("dgBox").addEventListener("toggle", () => { if ($("dgBox").open && window.__dg) window.__dg.show(); });
+  $("dgClear").addEventListener("click", () => { if (window.__dg) window.__dg.clear(); });
   // ---------- start ----------
   loadLocal();
   render();
