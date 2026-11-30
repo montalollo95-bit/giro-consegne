@@ -1006,6 +1006,10 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 .peradd { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .peradd input:disabled { opacity: .4; }
 .adlist { display: grid; gap: 10px; }
+.pinmap { height: min(52vh, 420px); border-radius: 16px; overflow: hidden; background: var(--mapbg); }
+.pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pinmark { background: none; border: none; }
+.pinmark span { display: block; width: 100%; height: 100%; border-radius: 999px; background: #D4537E; border: 4px solid #FFFFFF; box-shadow: 0 0 0 2px #72243E, 0 4px 10px rgba(0,0,0,.35); }
 .aditem { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; background: var(--surface); }
 .aditem.warn { border-color: var(--red); }
 .aditem .adhours { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -1051,6 +1055,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         <label for="seLt">alle<input id="seLt" type="time"></label>
       </div>
       <label for="seNote">Nota per oggi<input id="seNote"></label>
+      <div class="pinrow"><button class="btn small" type="button" id="sePin">Correggi posizione sulla mappa</button><span class="small muted" id="sePinInfo"></span></div>
       <button class="btn primary" type="button" id="seSave">Salva</button>
     </div>
 
@@ -1127,6 +1132,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
             <label for="kProv">Prov.<input id="kProv" maxlength="2" autocapitalize="characters" placeholder="LU"></label>
           </div>
         </fieldset>
+        <div class="pinrow"><button class="btn small" type="button" id="kPinBtn">Correggi posizione sulla mappa</button><span class="small muted" id="kPinInfo"></span></div>
         <div class="grid2">
           <label for="kFrom">Di solito apre alle<input id="kFrom" type="time"></label>
           <label for="kUntil">Di solito chiude alle<input id="kUntil" type="time"></label>
@@ -1262,7 +1268,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · navigatore con nome della ditta</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · posizione corretta a mano</p>
   </section>
 </div>
 
@@ -1292,6 +1298,21 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 </div>
 
 <!-- proof viewer -->
+<div class="sheet" id="pinSheet" hidden role="dialog" aria-modal="true" aria-labelledby="pnTitle">
+  <div class="sheetin">
+    <div class="row between" style="flex-wrap:nowrap">
+      <h2 id="pnTitle">Correggi la posizione</h2>
+      <button class="iconbtn" id="pnClose" type="button" aria-label="Chiudi"><span data-icon="x"></span></button>
+    </div>
+    <p class="small muted" id="pnSub"></p>
+    <div id="pnMap" class="pinmap"></div>
+    <button class="btn" type="button" id="pnHere">Sono qui: usa la mia posizione</button>
+    <div class="row">
+      <button class="btn primary grow" type="button" id="pnOk">Salva questa posizione</button>
+      <button class="btn ghost" type="button" id="pnCancel">Annulla</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="addSheet" hidden role="dialog" aria-modal="true" aria-labelledby="adTitle">
   <div class="sheetin">
     <div class="row between" style="flex-wrap:nowrap">
@@ -1470,6 +1491,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   const LL_RE = /^-?\d+\.\d+,-?\d+\.\d+$/;
   function navQ(p, app) {
     let name = "";
+    if (p && typeof p === "object" && isManual(p)) return (+p.lat).toFixed(6) + "," + (+p.lon).toFixed(6);
     if (p && typeof p === "object") {
       const n = String(p.name || "").trim();
       if (app !== "waze" && n && n !== p.addr && !/^(cliente|tappa)$/i.test(n)) name = n + ", ";
@@ -2040,6 +2062,53 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
 
   // ---------- Google Maps links ----------
+  // ---------- manual position on the map ----------
+  const isManual = (p) => !!p && p.prec === "manuale" && hasGeo(p) && p.geoFor === p.addr;
+  function posInfo(p) {
+    if (!p || !p.addr) return "";
+    if (p.geoFor !== p.addr || (!hasGeo(p) && !p.geoFor)) return "Posizione non ancora cercata: la cerco quando calcoli il giro.";
+    if (!hasGeo(p)) return "Indirizzo non trovato sulla mappa: correggi la posizione a mano.";
+    return p.prec === "manuale" ? "Posizione corretta a mano." : p.prec === "civico" ? "Posizione trovata al numero civico." : p.prec === "via" ? "Posizione trovata solo sulla via: controllala." : "Posizione approssimata (comune o CAP): correggila.";
+  }
+  let pin = null;
+  function openPin(p, title, onSave) {
+    const L = window.L; if (!L) { toast("La mappa non è disponibile in questo momento"); return; }
+    const has = hasGeo(p), st = startPt(), c = has ? [p.lat, p.lon] : st ? [st.lat, st.lon] : [43.8429, 10.5027];
+    $("pnTitle").textContent = title;
+    $("pnSub").textContent = (has ? "" : "Questa tappa non ha ancora una posizione. ") + "Trascina il segnaposto o tocca la mappa nel punto esatto dell'ingresso o del magazzino. Allarga con due dita per vedere meglio.";
+    $("pinSheet").hidden = false; document.body.style.overflow = "hidden";
+    const div = el("div", { style: "width:100%;height:100%" }); $("pnMap").replaceChildren(div);
+    const map = L.map(div, { zoomControl: true }).setView(c, has ? 17 : 13);
+    map.attributionControl.setPrefix(false);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    const marker = L.marker(c, { draggable: true, autoPan: true, icon: L.divIcon({ className: "pinmark", html: "<span></span>", iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
+    map.on("click", (e) => marker.setLatLng(e.latlng));
+    pin = { map, marker, onSave };
+    setTimeout(() => { if (pin) pin.map.invalidateSize(); }, 80);
+  }
+  function closePin() { $("pinSheet").hidden = true; document.body.style.overflow = ""; if (pin) { pin.map.remove(); pin = null; } $("pnMap").replaceChildren(); }
+  $("pnOk").addEventListener("click", () => {
+    if (!pin) return;
+    const ll = pin.marker.getLatLng(), f = pin.onSave; closePin();
+    f(Math.round(ll.lat * 1e6) / 1e6, Math.round(ll.lng * 1e6) / 1e6);
+  });
+  $("pnHere").addEventListener("click", () => {
+    if (!navigator.geolocation) { toast("Questo telefono non dà la posizione"); return; }
+    toast("Cerco dove sei…");
+    navigator.geolocation.getCurrentPosition((pos) => { if (!pin) return; const ll = [pos.coords.latitude, pos.coords.longitude]; pin.marker.setLatLng(ll); pin.map.setView(ll, 18); toast("Segnaposto spostato dove sei"); },
+      () => toast("Non riesco a leggere la tua posizione: controlla che la localizzazione sia attiva per Safari"), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+  $("pnCancel").addEventListener("click", closePin);
+  $("pnClose").addEventListener("click", closePin);
+  $("pinSheet").addEventListener("click", (e) => { if (e.target === $("pinSheet")) closePin(); });
+  // a corrected position for a stop: today's stop, and the client in the address book when it is the same address
+  function setStopPos(s, lat, lon) {
+    Object.assign(s, { lat, lon, prec: "manuale", geoFor: s.addr });
+    let c = null;
+    if (s.clientId) { c = S.rubrica.clients.find((x) => x.id === s.clientId && x.addr === s.addr) || null; if (c) { Object.assign(c, { lat, lon, prec: "manuale", geoFor: c.addr }); persist("rubrica"); } }
+    if (S.giro.planned) S.giro.dirty = true;
+    persist("giro"); return c;
+  }
   // the trip for Google Maps: the stops in the app's order and, when set, the way back to the start (10 points per link)
   function mapsLegs(todo) {
     const back = !!(S.settings.returnToBase && S.settings.start.addr);
@@ -2178,6 +2247,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
           el("button", { class: "btn", type: "button", onclick: () => openDeliver(s) }, ico("signature"), "Firma o foto"),
           el("button", { class: "btn", type: "button", text: "Modifica", onclick: () => openEdit(s) })),
         el("div", { class: "row" },
+          el("button", { class: "btn small", type: "button", text: "Correggi posizione", onclick: () => openPin(s, "Posizione di " + (s.name || s.addr), (lat, lon) => { const c = setStopPos(s, lat, lon); render(); toast(c ? "Posizione salvata, anche in rubrica: ricalcola il giro" : "Posizione salvata: ricalcola il giro"); }) }),
           el("button", { class: "btn small", type: "button", text: isCons(s) ? "Cambia in ritiro" : "Cambia in consegna", onclick: () => toggleKind(s) }),
           el("button", { class: "btn small", type: "button", text: "↑ Prima", onclick: () => move(s, -1) }),
           el("button", { class: "btn small", type: "button", text: "↓ Dopo", onclick: () => move(s, 1) }),
@@ -2344,6 +2414,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     $("seName").textContent = (s.name ? s.name + " · " : "") + s.addr;
     $("seFrom").value = s.from || ""; $("seUntil").value = s.until || ""; $("seLf").value = s.lunchFrom || ""; $("seLt").value = s.lunchTo || "";
     $("seCod").value = s.cod > 0 ? String(s.cod).replace(".", ",") : ""; $("seNote").value = s.note || "";
+    $("sePinInfo").textContent = posInfo(s);
     $("stopEdit").hidden = false;
     window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
   }
@@ -2452,7 +2523,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("nvClose").addEventListener("click", closeNav);
   $("navSheet").addEventListener("click", (e) => { if (e.target === $("navSheet")) closeNav(); });
   $("proofSheet").addEventListener("click", (e) => { if (e.target === $("proofSheet")) closeProof(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("addSheet").hidden) closeAdd(); else if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("pinSheet").hidden) closePin(); else if (!$("addSheet").hidden) closeAdd(); else if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
 
   // ---------- render: Rubrica ----------
   const kForm = $("clientForm");
@@ -2495,7 +2566,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
               !h.closed && h.until ? el("span", { class: "chip", text: "oggi chiude " + h.until }) : null,
               !h.closed && h.lunchFrom && h.lunchTo ? el("span", { class: "chip", text: `pausa ${h.lunchFrom}–${h.lunchTo}` }) : null,
               c.week && Object.keys(c.week).length ? el("span", { class: "chip tight", text: "orari per giorno" }) : null,
-              c.periods && c.periods.length ? el("span", { class: "chip tight", text: c.periods.length === 1 ? "1 periodo" : c.periods.length + " periodi" }) : null)),
+              c.periods && c.periods.length ? el("span", { class: "chip tight", text: c.periods.length === 1 ? "1 periodo" : c.periods.length + " periodi" }) : null,
+              isManual(c) ? el("span", { class: "chip ok", text: "posizione a mano" }) : null)),
           el("button", { class: "btn small ghost", type: "button", text: isEdit ? "Chiudi" : "Modifica", "aria-expanded": String(isEdit), onclick: () => editClient(c) })));
         if (isEdit) {
           list.append(el("div", { class: "client-edit" + (S.editAnim ? " anim" : ""), id: "edit-" + c.id }, el("div", { class: "cehead" }, el("span", { text: "Modifica cliente" })), kForm));
@@ -2522,6 +2594,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     for (let d = 1; d <= 7; d++) { const w = c.week && c.week[d]; $("kd" + d + "c").checked = !!(w && w.closed); $("kd" + d + "u").value = (w && w.until) || ""; $("kd" + d + "u").disabled = !!(w && w.closed); }
     $("kWeek").open = !!(c.week && Object.keys(c.week).length);
     S.kPeriods = clone(c.periods || []); clearPeriodForm(); renderPeriods(); $("kPer").open = S.kPeriods.length > 0;
+    S.kPin = null; $("kPinInfo").textContent = posInfo(c);
     $("cbTitle").textContent = "Modifica cliente"; $("kCancel").hidden = false; $("kDelete").hidden = false; $("kDelete").textContent = "Elimina cliente";
     S.editAnim = true;
     renderRubrica();
@@ -2534,6 +2607,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     for (let d = 1; d <= 7; d++) $("kd" + d + "u").disabled = false;
     $("kWeek").open = false;
     S.kPeriods = []; clearPeriodForm(); renderPeriods(); $("kPer").open = false;
+    S.kPin = null; $("kPinInfo").textContent = "";
     $("cbTitle").textContent = "Aggiungi un cliente"; $("kCancel").hidden = true; $("kDelete").hidden = true;
   }
 
@@ -2689,6 +2763,13 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   };
   ["startAddr", "startTime", "stopMin", "retBase", "needProof", "navApp"].forEach((id) => $(id).addEventListener("change", onSetting));
 
+  $("sePin").addEventListener("click", () => {
+    const s = findStop(S.editId); if (!s) return;
+    openPin(s, "Posizione di " + (s.name || s.addr), (lat, lon) => {
+      const c = setStopPos(s, lat, lon); $("sePinInfo").textContent = posInfo(s); render();
+      toast(c ? "Posizione salvata, anche in rubrica: ricalcola il giro" : "Posizione salvata: ricalcola il giro");
+    });
+  });
   $("seClose").addEventListener("click", () => { S.editId = null; $("stopEdit").hidden = true; });
   $("seSave").addEventListener("click", () => {
     const s = findStop(S.editId); if (!s) return;
@@ -2842,9 +2923,11 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       if (c) {
         if (c.addr !== addr) { c.lat = null; c.lon = null; c.geoFor = ""; c.prec = ""; }
         Object.assign(c, data);
+        if (S.kPin) Object.assign(c, { lat: S.kPin.lat, lon: S.kPin.lon, prec: "manuale", geoFor: c.addr });
         // today's stops of this client follow the new hours
         for (const s of S.giro.stops) if (s.clientId === c.id && s.status === "todo") {
           s.name = c.name;
+          if (S.kPin && s.addr === c.addr) Object.assign(s, { lat: c.lat, lon: c.lon, prec: "manuale", geoFor: s.addr });
           if (!s.oggiMod) Object.assign(s, stopHours(c));
           if (S.giro.planned) S.giro.dirty = true;
           persist("giro");
@@ -2852,11 +2935,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       }
       toast("Cliente aggiornato");
     } else {
-      S.rubrica.clients.push(Object.assign({ id: uid(), lat: null, lon: null, geoFor: "", prec: "" }, data));
+      S.rubrica.clients.push(Object.assign({ id: uid(), lat: null, lon: null, geoFor: "", prec: "" }, data, S.kPin ? { lat: S.kPin.lat, lon: S.kPin.lon, prec: "manuale", geoFor: addr } : {}));
       toast("Cliente salvato in rubrica");
     }
     resetClientForm(); if (wasEdit) $("clientBox").open = false; persist("rubrica"); render(); if (!wasEdit) $("kName").focus();
   }
+  $("kPinBtn").addEventListener("click", () => {
+    const c = S.clientEdit ? S.rubrica.clients.find((x) => x.id === S.clientEdit) : null;
+    const base = S.kPin || (c && c.addr === composeAddr(readAddr("k")) && hasGeo(c) ? c : null);
+    const nm = $("kName").value.trim();
+    openPin(base, "Posizione di " + (nm || "questo cliente"), (lat, lon) => { S.kPin = { lat, lon }; $("kPinInfo").textContent = "Nuova posizione scelta: tocca Salva cliente per confermarla."; toast("Posizione scelta: ora salva il cliente"); });
+  });
   $("kCancel").addEventListener("click", () => { resetClientForm(); $("clientBox").open = false; renderRubrica(); });
   $("kDelete").addEventListener("click", () => {
     if (S.confirm === "kdel") { S.rubrica.clients = S.rubrica.clients.filter((c) => c.id !== S.clientEdit); S.sel.delete(S.clientEdit); S.confirm = null; resetClientForm(); $("clientBox").open = false; persist("rubrica"); render(); toast("Cliente eliminato"); }
