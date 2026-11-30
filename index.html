@@ -833,6 +833,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visibl
 /* maps buttons */
 .navpanel { display: grid; gap: 10px; }
 .navpanel .row .btn { flex: 1 1 140px; }
+.navapp { display: grid; gap: 6px; }
 
 /* map */
 .mapcard { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; display: grid; }
@@ -1268,7 +1269,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · conferma posizione alla prima ricerca</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · giro completo anche in Mappe di Apple</p>
   </section>
 </div>
 
@@ -1484,17 +1485,23 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   };
   const ROAD = 1.3;
   const hasGeo = (p) => !!p && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon);
+  // Apple Maps unified directions URL (iOS 18.4+): last point is the destination, the others are repeated waypoints
+  const appleDir = (pts) => "https://maps.apple.com/directions?destination=" + encodeURIComponent(pts[pts.length - 1]) + pts.slice(0, -1).map((w) => "&waypoint=" + encodeURIComponent(w)).join("") + "&mode=driving";
   const gmaps = (addr) => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(addr);
   // what the navigators get for a stop: never coordinates (OpenStreetMap may put a long street's point
   // kilometres away), but the business name with the full address, so the navigator finds the business
   // itself as when searching it by hand; Waze gets the address only (its search by name is weaker)
   const LL_RE = /^-?\d+\.\d+,-?\d+\.\d+$/;
+  // Apple Maps: exact point when sure (house number found or confirmed by hand), otherwise the address without the
+  // business name (its search by name is weaker in Italy than Google's)
   function navQ(p, app) {
     let name = "";
-    if (p && typeof p === "object" && isManual(p)) return (+p.lat).toFixed(6) + "," + (+p.lon).toFixed(6);
+    const ll = (q) => (+q.lat).toFixed(6) + "," + (+q.lon).toFixed(6);
+    if (p && typeof p === "object" && isManual(p)) return ll(p);
+    if (p && typeof p === "object" && app === "apple" && hasGeo(p) && p.geoFor === p.addr && p.prec === "civico") return ll(p);
     if (p && typeof p === "object") {
       const n = String(p.name || "").trim();
-      if (app !== "waze" && n && n !== p.addr && !/^(cliente|tappa)$/i.test(n)) name = n + ", ";
+      if (app !== "waze" && app !== "apple" && n && n !== p.addr && !/^(cliente|tappa)$/i.test(n)) name = n + ", ";
       p = p.addr;
     }
     const a = String(p || "").replace(/\(\s*([A-Za-z]{2})\s*\)/g, "$1").replace(/\s{2,}/g, " ").trim();
@@ -1504,7 +1511,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   // navigation apps: links that open the app on the phone when it is installed
   const NAV = {
     google: { label: "Google Maps", url: (a) => gmaps(navQ(a)) + "&dir_action=navigate" },
-    apple: { label: "Mappe di Apple", url: (a) => "https://maps.apple.com/?daddr=" + encodeURIComponent(navQ(a)) + "&dirflg=d" },
+    apple: { label: "Mappe di Apple", url: (a) => appleDir([navQ(a, "apple")]) },
     waze: { label: "Waze", url: (a) => { const q = navQ(a, "waze"); return "https://waze.com/ul?" + (LL_RE.test(q) ? "ll=" : "q=") + encodeURIComponent(q) + "&navigate=yes"; } },
   };
 
@@ -2139,14 +2146,15 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     persist("giro"); return c;
   }
   // the trip for Google Maps: the stops in the app's order and, when set, the way back to the start (10 points per link)
-  function mapsLegs(todo) {
-    const back = !!(S.settings.returnToBase && S.settings.start.addr);
-    const pts = todo.map((t) => navQ(t)).concat(back ? [navQ(S.settings.start)] : []);
+  // Google Maps: 10 points per link (9 waypoints + destination); Apple Maps: 15 points (its limit for one route)
+  function mapsLegs(todo, app) {
+    const back = !!(S.settings.returnToBase && S.settings.start.addr), per = app === "apple" ? 15 : 10;
+    const pts = todo.map((t) => navQ(t, app)).concat(back ? [navQ(S.settings.start, app)] : []);
     const out = [];
-    for (let i = 0; i < pts.length; i += 10) {
-      const part = pts.slice(i, i + 10), way = part.slice(0, -1);
+    for (let i = 0; i < pts.length; i += per) {
+      const part = pts.slice(i, i + per), way = part.slice(0, -1);
       out.push({ from: i + 1, to: Math.min(i + part.length, todo.length), back: back && i + part.length === pts.length,
-        href: gmaps(part[part.length - 1]) + (way.length ? "&waypoints=" + encodeURIComponent(way.join("|")) : "") });
+        href: app === "apple" ? appleDir(part) : gmaps(part[part.length - 1]) + (way.length ? "&waypoints=" + encodeURIComponent(way.join("|")) : "") });
     }
     return out;
   }
@@ -2192,12 +2200,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 
     // Google Maps: whole trip and per stop
     if (todo.length) {
-      const legs = mapsLegs(todo);
+      // the whole trip in Google Maps and in Apple Maps (Waze takes one destination at a time); the chosen navigator first
+      const apps = S.settings.navApp === "apple" ? ["apple", "google"] : ["google", "apple"];
+      const legLabel = (l, n) => n === 1 ? `Tutto il giro (${l.to} ${l.to === 1 ? "tappa" : "tappe"}${l.back ? " e rientro" : ""})` : l.from > l.to ? "Rientro alla partenza" : (l.from === l.to ? `Tappa ${l.from}` : `Tappe ${l.from}–${l.to}`) + (l.back ? " e rientro" : "");
+      const blocks = apps.map((app, k) => {
+        const legs = mapsLegs(todo, app);
+        return el("div", { class: "navapp" }, el("div", { class: "small muted", text: app === "apple" ? "Mappe di Apple" : "Google Maps" }),
+          el("div", { class: "row" }, legs.map((l, i) => el("a", { class: "btn" + (k === 0 && i === 0 ? " plum" : ""), href: l.href, target: "_blank", rel: "noopener", onclick: markStarted }, ico("map"), legLabel(l, legs.length)))),
+          legs.length > 1 ? el("p", { class: "foot", text: (app === "apple" ? "Mappe di Apple accetta 15 tappe" : "Google Maps accetta 10 tappe") + " per volta: apri la tratta successiva quando hai finito la prima." }) : null);
+      });
       const np = el("div", { class: "panel navpanel" },
-        el("div", { class: "row between" }, el("h3", { text: "Apri in Google Maps" }), el("span", { class: "small muted", text: "parte da dove sei" })),
-        el("div", { class: "row" }, legs.map((l, i) => el("a", { class: "btn" + (i === 0 ? " plum" : ""), href: l.href, target: "_blank", rel: "noopener", onclick: markStarted },
-          ico("map"), legs.length === 1 ? `Tutto il giro (${l.to} ${l.to === 1 ? "tappa" : "tappe"}${l.back ? " e rientro" : ""})` : l.from > l.to ? "Rientro alla partenza" : `Tappe ${l.from}–${l.to}${l.back ? " e rientro" : ""}`))),
-        legs.length > 1 ? el("p", { class: "foot", text: "Google Maps accetta al massimo 10 tappe per volta: apri la tratta successiva quando hai finito la prima." }) : null);
+        el("div", { class: "row between" }, el("h3", { text: "Apri il giro nel navigatore" }), el("span", { class: "small muted", text: "parte da dove sei" })), ...blocks);
       box.append(np);
     }
 
