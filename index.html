@@ -1262,7 +1262,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · Google Maps come il giro</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · navigatore con nome della ditta</p>
   </section>
 </div>
 
@@ -1464,22 +1464,26 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   const ROAD = 1.3;
   const hasGeo = (p) => !!p && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon);
   const gmaps = (addr) => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(addr);
-  // what the navigators get for a stop: its coordinates when the house number was found (exact point),
-  // otherwise the full address with CAP, town and country, so that Google finds the house number itself
+  // what the navigators get for a stop: never coordinates (OpenStreetMap may put a long street's point
+  // kilometres away), but the business name with the full address, so the navigator finds the business
+  // itself as when searching it by hand; Waze gets the address only (its search by name is weaker)
   const LL_RE = /^-?\d+\.\d+,-?\d+\.\d+$/;
-  function navQ(p) {
+  function navQ(p, app) {
+    let name = "";
     if (p && typeof p === "object") {
-      if (hasGeo(p) && p.geoFor === p.addr && p.prec === "civico") return (+p.lat).toFixed(6) + "," + (+p.lon).toFixed(6);
+      const n = String(p.name || "").trim();
+      if (app !== "waze" && n && n !== p.addr && !/^(cliente|tappa)$/i.test(n)) name = n + ", ";
       p = p.addr;
     }
     const a = String(p || "").replace(/\(\s*([A-Za-z]{2})\s*\)/g, "$1").replace(/\s{2,}/g, " ").trim();
-    return !a || LL_RE.test(a) || /\bital(ia|y)\b/i.test(a) ? a : a + ", Italia";
+    if (!a || LL_RE.test(a)) return a;
+    return name + (/\bital(ia|y)\b/i.test(a) ? a : a + ", Italia");
   }
   // navigation apps: links that open the app on the phone when it is installed
   const NAV = {
     google: { label: "Google Maps", url: (a) => gmaps(navQ(a)) + "&dir_action=navigate" },
     apple: { label: "Mappe di Apple", url: (a) => "https://maps.apple.com/?daddr=" + encodeURIComponent(navQ(a)) + "&dirflg=d" },
-    waze: { label: "Waze", url: (a) => { const q = navQ(a); return "https://waze.com/ul?" + (LL_RE.test(q) ? "ll=" : "q=") + encodeURIComponent(q) + "&navigate=yes"; } },
+    waze: { label: "Waze", url: (a) => { const q = navQ(a, "waze"); return "https://waze.com/ul?" + (LL_RE.test(q) ? "ll=" : "q=") + encodeURIComponent(q) + "&navigate=yes"; } },
   };
 
   // ---------- state ----------
@@ -1801,7 +1805,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     let res;
     // q is free text, or { street, postalcode } for a structured search (finds streets when the town name is misspelt)
     const qs = typeof q === "string" ? "&q=" + encodeURIComponent(q) : Object.entries(q).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("");
-    try { res = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it" + qs, { headers: { Accept: "application/json" } }); }
+    try { res = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&countrycodes=it&accept-language=it" + qs, { headers: { Accept: "application/json" } }); }
     catch { throw { code: "osm_offline" }; }
     if (res.status === 429) throw { code: "rate_limited" };
     if (!res.ok) throw { code: "osm_failed" };
@@ -1860,9 +1864,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     for (let i = 0; i < list.length; i++) {
       if (progress) progress(i, list.length);
       let hit = null;
+      const o = splitAddr(list[i]);
+      // a result in another province or CAP area is a street with the same name elsewhere: keep searching
+      const fits = (r) => {
+        const ad = (r && r.address) || {}, iso = String(ad["ISO3166-2-lvl6"] || ""), pc = String(ad.postcode || "");
+        if (o.prov && /^IT-[A-Z]{2}$/.test(iso) && iso.slice(3) !== o.prov) return false;
+        if (o.cap && /^\d{5}$/.test(pc) && pc.slice(0, 2) !== o.cap.slice(0, 2)) return false;
+        return true;
+      };
       for (const [q, prec] of osmQueries(list[i])) {
         const f = await osmSearch(q);
-        if (f) { hit = { lat: f.lat, lon: f.lon, prec: prec === "civico" && !(f.r.addresstype === "building" || f.r.type === "house") ? "via" : prec }; break; }
+        if (f && fits(f.r)) { hit = { lat: f.lat, lon: f.lon, prec: prec === "civico" && !(f.r.addresstype === "building" || f.r.type === "house") ? "via" : prec }; break; }
       }
       out.push(hit);
     }
@@ -2031,7 +2043,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   // the trip for Google Maps: the stops in the app's order and, when set, the way back to the start (10 points per link)
   function mapsLegs(todo) {
     const back = !!(S.settings.returnToBase && S.settings.start.addr);
-    const pts = todo.map(navQ).concat(back ? [navQ(S.settings.start)] : []);
+    const pts = todo.map((t) => navQ(t)).concat(back ? [navQ(S.settings.start)] : []);
     const out = [];
     for (let i = 0; i < pts.length; i += 10) {
       const part = pts.slice(i, i + 10), way = part.slice(0, -1);
