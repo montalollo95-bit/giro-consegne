@@ -1268,7 +1268,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · posizione corretta a mano</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · conferma posizione alla prima ricerca</p>
   </section>
 </div>
 
@@ -1949,6 +1949,10 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
           "Non sono riuscito a localizzare gli indirizzi: tappe in ordine di orario limite. Puoi riprovare.", k: "err" };
       }
     }
+    if (geoOk) {
+      const ask = todoStops().filter(needsConfirm);
+      if (ask.length) { S.planMsg = { t: `Conferma sulla mappa ${ask.length === 1 ? "la posizione di 1 tappa" : `le posizioni di ${ask.length} tappe`} che non ho trovato al numero civico…` }; render(); await confirmPositions(ask); }
+    }
     // clients closed today go to the end of the trip, so they never push back the open ones
     const canon = (a, b) => (a.addr || "").localeCompare(b.addr || "", "it") || (a.name || "").localeCompare(b.name || "", "it") || String(a.clientId || a.id).localeCompare(String(b.clientId || b.id));
     const o = origin(), nodes = todoStops().filter((s) => !s.closedToday).sort(canon), closedNow = todoStops().filter((s) => s.closedToday);
@@ -2071,36 +2075,61 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     return p.prec === "manuale" ? "Posizione corretta a mano." : p.prec === "civico" ? "Posizione trovata al numero civico." : p.prec === "via" ? "Posizione trovata solo sulla via: controllala." : "Posizione approssimata (comune o CAP): correggila.";
   }
   let pin = null;
-  function openPin(p, title, onSave) {
+  // opts: sub (text above the map), okText, cancelText, onCancel (called when closed without saving)
+  function openPin(p, title, onSave, opts = {}) {
     const L = window.L; if (!L) { toast("La mappa non è disponibile in questo momento"); return; }
     const has = hasGeo(p), st = startPt(), c = has ? [p.lat, p.lon] : st ? [st.lat, st.lon] : [43.8429, 10.5027];
     $("pnTitle").textContent = title;
-    $("pnSub").textContent = (has ? "" : "Questa tappa non ha ancora una posizione. ") + "Trascina il segnaposto o tocca la mappa nel punto esatto dell'ingresso o del magazzino. Allarga con due dita per vedere meglio.";
+    $("pnSub").textContent = (opts.sub ? opts.sub + " " : has ? "" : "Questa tappa non ha ancora una posizione. ") + "Trascina il segnaposto o tocca la mappa nel punto esatto dell'ingresso o del magazzino. Allarga con due dita per vedere meglio.";
+    $("pnOk").textContent = opts.okText || "Salva questa posizione"; $("pnCancel").textContent = opts.cancelText || "Annulla";
     $("pinSheet").hidden = false; document.body.style.overflow = "hidden";
     const div = el("div", { style: "width:100%;height:100%" }); $("pnMap").replaceChildren(div);
     const map = L.map(div, { zoomControl: true }).setView(c, has ? 17 : 13);
     map.attributionControl.setPrefix(false);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     const marker = L.marker(c, { draggable: true, autoPan: true, icon: L.divIcon({ className: "pinmark", html: "<span></span>", iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
-    map.on("click", (e) => marker.setLatLng(e.latlng));
-    pin = { map, marker, onSave };
+    map.on("click", (e) => { marker.setLatLng(e.latlng); if (pin) pin.moved = true; });
+    marker.on("dragend", () => { if (pin) pin.moved = true; });
+    // with no position found the pin starts at the depot: it must be moved before saving
+    pin = { map, marker, onSave, onCancel: opts.onCancel || null, needMove: !has, moved: false };
     setTimeout(() => { if (pin) pin.map.invalidateSize(); }, 80);
   }
-  function closePin() { $("pinSheet").hidden = true; document.body.style.overflow = ""; if (pin) { pin.map.remove(); pin = null; } $("pnMap").replaceChildren(); }
+  function closePin(saved) {
+    const cb = saved !== true && pin && pin.onCancel;
+    $("pinSheet").hidden = true; document.body.style.overflow = ""; if (pin) { pin.map.remove(); pin = null; } $("pnMap").replaceChildren();
+    if (cb) cb();
+  }
   $("pnOk").addEventListener("click", () => {
     if (!pin) return;
-    const ll = pin.marker.getLatLng(), f = pin.onSave; closePin();
+    if (pin.needMove && !pin.moved) { toast("Prima sposta il segnaposto sul punto giusto (o usa Sono qui)"); return; }
+    const ll = pin.marker.getLatLng(), f = pin.onSave; closePin(true);
     f(Math.round(ll.lat * 1e6) / 1e6, Math.round(ll.lng * 1e6) / 1e6);
   });
   $("pnHere").addEventListener("click", () => {
     if (!navigator.geolocation) { toast("Questo telefono non dà la posizione"); return; }
     toast("Cerco dove sei…");
-    navigator.geolocation.getCurrentPosition((pos) => { if (!pin) return; const ll = [pos.coords.latitude, pos.coords.longitude]; pin.marker.setLatLng(ll); pin.map.setView(ll, 18); toast("Segnaposto spostato dove sei"); },
+    navigator.geolocation.getCurrentPosition((pos) => { if (!pin) return; const ll = [pos.coords.latitude, pos.coords.longitude]; pin.marker.setLatLng(ll); pin.moved = true; pin.map.setView(ll, 18); toast("Segnaposto spostato dove sei"); },
       () => toast("Non riesco a leggere la tua posizione: controlla che la localizzazione sia attiva per Safari"), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
-  $("pnCancel").addEventListener("click", closePin);
-  $("pnClose").addEventListener("click", closePin);
-  $("pinSheet").addEventListener("click", (e) => { if (e.target === $("pinSheet")) closePin(); });
+  $("pnCancel").addEventListener("click", () => closePin(false));
+  $("pnClose").addEventListener("click", () => closePin(false));
+  $("pinSheet").addEventListener("click", (e) => { if (e.target === $("pinSheet")) closePin(false); });
+  // first search of an address not found to the house number: the courier confirms the point on the map, one stop at a time;
+  // the confirmed point is saved (also in the address book) and never asked again until the address changes
+  const needsConfirm = (s) => s.geoFor === s.addr && s.prec !== "civico" && s.prec !== "manuale" && !s.posAsked;
+  function confirmPositions(list) {
+    return new Promise((resolve) => {
+      let i = 0;
+      const next = () => {
+        if (i >= list.length) { resolve(); return; }
+        const s = list[i++]; s.posAsked = true; persist("giro");
+        const why = !hasGeo(s) ? "Non ho trovato questo indirizzo sulla mappa: tocca il punto giusto." : s.prec === "via" ? "Ho trovato la via ma non il numero civico: il segnaposto può essere lontano dalla ditta." : "Ho trovato solo il comune o il CAP: il segnaposto è approssimato.";
+        openPin(s, `Conferma la posizione${list.length > 1 ? ` (${i} di ${list.length})` : ""}`, (lat, lon) => { setStopPos(s, lat, lon); next(); },
+          { sub: (s.name && s.name !== s.addr ? s.name + " · " : "") + s.addr + ". " + why, okText: "Conferma questa posizione", cancelText: "Salta per oggi", onCancel: next });
+      };
+      next();
+    });
+  }
   // a corrected position for a stop: today's stop, and the client in the address book when it is the same address
   function setStopPos(s, lat, lon) {
     Object.assign(s, { lat, lon, prec: "manuale", geoFor: s.addr });
@@ -2523,7 +2552,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("nvClose").addEventListener("click", closeNav);
   $("navSheet").addEventListener("click", (e) => { if (e.target === $("navSheet")) closeNav(); });
   $("proofSheet").addEventListener("click", (e) => { if (e.target === $("proofSheet")) closeProof(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("pinSheet").hidden) closePin(); else if (!$("addSheet").hidden) closeAdd(); else if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("pinSheet").hidden) closePin(false); else if (!$("addSheet").hidden) closeAdd(); else if (!$("navSheet").hidden) closeNav(); else if (!$("proofSheet").hidden) closeProof(); else if (!$("deliverSheet").hidden) closeDeliver(); } });
 
   // ---------- render: Rubrica ----------
   const kForm = $("clientForm");
