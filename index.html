@@ -995,6 +995,11 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 .dayrow .dname { font-weight: 600; color: var(--ink); }
 .dayrow label.check { font-size: .95rem; gap: 6px; }
 .dayrow input[type="time"]:disabled { opacity: .4; }
+.addrset { border: none; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.addrset legend { padding: 0; margin-bottom: 8px; font-weight: 700; color: var(--plum-ink); }
+.addr2, .addr3 { display: grid; gap: 10px; }
+.addr2 { grid-template-columns: minmax(0, 1fr) minmax(0, 5.5em); }
+.addr3 { grid-template-columns: minmax(0, 5.5em) minmax(0, 1fr) minmax(0, 4.2em); }
 .perlist { display: grid; gap: 8px; margin-top: 8px; }
 .peritem { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
 .peritem .ptitle { font-weight: 700; color: var(--plum-ink); }
@@ -1063,7 +1068,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     <details class="panel fold" id="singleBox">
       <summary>Aggiungi una tappa che non è in rubrica</summary>
       <form id="singleForm" autocomplete="off" style="display:grid;gap:10px">
-        <label for="sAddr">Indirizzo *<input id="sAddr" required placeholder="Via, numero civico, città"></label>
+        <fieldset class="addrset"><legend>Indirizzo *</legend>
+          <div class="addr2">
+            <label for="sStreet">Via o piazza<input id="sStreet" placeholder="Via Fillungo"></label>
+            <label for="sCiv">Civico<input id="sCiv" placeholder="112"></label>
+          </div>
+          <div class="addr3">
+            <label for="sCap">CAP<input id="sCap" inputmode="numeric" maxlength="5" placeholder="55100"></label>
+            <label for="sCity">Comune o frazione<input id="sCity" placeholder="Lucca"></label>
+            <label for="sProv">Prov.<input id="sProv" maxlength="2" autocapitalize="characters" placeholder="LU"></label>
+          </div>
+        </fieldset>
         <label for="sName">Cliente<input id="sName" placeholder="Ferramenta Bianchi"></label>
         <label for="sKind">Tipo di tappa<select id="sKind"><option value="ritiro">Ritiro</option><option value="consegna">Consegna</option></select></label>
         <div class="grid3">
@@ -1101,7 +1116,17 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       <summary id="cbTitle">Aggiungi un cliente</summary>
       <form id="clientForm" autocomplete="off" style="display:grid;gap:10px">
         <label for="kName">Nome *<input id="kName" required placeholder="Ottica Rossi"></label>
-        <label for="kAddr">Indirizzo *<input id="kAddr" required placeholder="Via Fillungo 112, Lucca"></label>
+        <fieldset class="addrset"><legend>Indirizzo *</legend>
+          <div class="addr2">
+            <label for="kStreet">Via o piazza<input id="kStreet" placeholder="Via Fillungo"></label>
+            <label for="kCiv">Civico<input id="kCiv" placeholder="112"></label>
+          </div>
+          <div class="addr3">
+            <label for="kCap">CAP<input id="kCap" inputmode="numeric" maxlength="5" placeholder="55100"></label>
+            <label for="kCity">Comune o frazione<input id="kCity" placeholder="Lucca"></label>
+            <label for="kProv">Prov.<input id="kProv" maxlength="2" autocapitalize="characters" placeholder="LU"></label>
+          </div>
+        </fieldset>
         <div class="grid2">
           <label for="kFrom">Di solito apre alle<input id="kFrom" type="time"></label>
           <label for="kUntil">Di solito chiude alle<input id="kUntil" type="time"></label>
@@ -1237,7 +1262,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 29/11/2026 · pulsanti senza bordi</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · indirizzo in campi separati</p>
   </section>
 </div>
 
@@ -1774,7 +1799,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     const wait = osmLast + 1100 - Date.now(); if (wait > 0) await sleep(wait);
     osmLast = Date.now();
     let res;
-    try { res = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" } }); }
+    // q is free text, or { street, postalcode } for a structured search (finds streets when the town name is misspelt)
+    const qs = typeof q === "string" ? "&q=" + encodeURIComponent(q) : Object.entries(q).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("");
+    try { res = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it" + qs, { headers: { Accept: "application/json" } }); }
     catch { throw { code: "osm_offline" }; }
     if (res.status === 429) throw { code: "rate_limited" };
     if (!res.ok) throw { code: "osm_failed" };
@@ -1784,14 +1811,49 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, r } : null;
   }
   // full address first, then the street without the house number, then only CAP and town
+  // address as separate fields <-> one line in the same format as the Excel import: "Via X 12, 55100 Lucca (LU)"
+  const ADDR_F = ["Street", "Civ", "Cap", "City", "Prov"];
+  function composeAddr(o) {
+    const prov = (o.prov || "").trim().toUpperCase();
+    const place = ([o.cap, o.city].map((x) => (x || "").trim()).filter(Boolean).join(" ") + (prov ? " (" + prov + ")" : "")).trim();
+    return [((o.street || "").trim() + (o.civ ? " " + o.civ.trim() : "")).trim(), place].filter(Boolean).join(", ");
+  }
+  function splitAddr(a) {
+    const parts = String(a || "").split(","); let street = (parts[0] || "").replace(/\s+/g, " ").trim(), civ = "";
+    const rest = parts.slice(1).join(" ");
+    const m = street.match(/^(.*\S)\s+(\d+[\w\/-]*)$/); if (m) { street = m[1]; civ = m[2]; }
+    const pm = rest.match(/\(\s*([A-Za-z]{2})\s*\)/), cm = rest.match(/\b(\d{5})\b/);
+    const city = rest.replace(/\(\s*[A-Za-z]{2}\s*\)/, " ").replace(/\b\d{5}\b/, " ").replace(/\s+/g, " ").trim();
+    return { street, civ, cap: cm ? cm[1] : "", city, prov: pm ? pm[1].toUpperCase() : "" };
+  }
+  const readAddr = (px) => { const o = {}; for (const f of ADDR_F) o[f.toLowerCase()] = $(px + f).value.replace(/\s+/g, " ").trim(); return o; };
+  const fillAddr = (px, a) => { const o = splitAddr(a); for (const f of ADDR_F) $(px + f).value = o[f.toLowerCase()] || ""; };
+  // missing or wrong parts of an address typed in the fields: the message to show and the field to fix
+  function addrProblem(o, px) {
+    if (!o.street) return ["Scrivi la via o la piazza", px + "Street"];
+    if (!o.city && !o.cap) return ["Scrivi il comune (o almeno il CAP)", px + "City"];
+    if (o.cap && !/^\d{5}$/.test(o.cap)) return ["Il CAP ha 5 cifre", px + "Cap"];
+    if (o.prov && !/^[A-Za-z]{2}$/.test(o.prov)) return ["La provincia è la sigla di 2 lettere, per esempio LU", px + "Prov"];
+    return null;
+  }
+  // searches tried in order: the whole line, then the separate parts (street + CAP finds it even with a misspelt town), then the town
   function osmQueries(addr) {
     const a = String(addr || "").replace(/\(\s*[A-Za-z]{2}\s*\)/g, " ").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim().replace(/,$/, "");
-    const parts = a.split(",").map((x) => x.trim()).filter(Boolean);
+    const o = splitAddr(addr), via = o.street, full = (o.civ ? o.civ + " " : "") + via;
     const out = [[a, "civico"]];
-    const street = parts[0] || "", noNum = street.replace(/\s+\d[\w\/-]*$/, "");
-    if (parts.length > 1 && noNum && noNum !== street) out.push([[noNum, ...parts.slice(1)].join(", "), "via"]);
-    if (parts.length > 1) out.push([parts.slice(1).join(", "), "comune"]);
-    return out;
+    if (via && (o.city || o.cap)) {
+      if (o.city && o.cap) out.push([{ street: full, city: o.city, postalcode: o.cap }, "civico"]);
+      if (o.cap) out.push([{ street: full, postalcode: o.cap }, "civico"]);
+      if (o.city) out.push([{ street: full, city: o.city }, "civico"]);
+      if (o.civ && o.cap) out.push([{ street: via, postalcode: o.cap }, "via"]);
+      if (o.civ && o.city) out.push([{ street: via, city: o.city }, "via"]);
+    }
+    if (o.city) out.push([o.cap ? { city: o.city, postalcode: o.cap } : { city: o.city }, "comune"]);
+    const place = [o.cap, o.city].filter(Boolean).join(" ");
+    if (place && !o.city) out.push([place, "comune"]);
+    if (o.cap) out.push([{ postalcode: o.cap }, "comune"]);
+    const seen = new Set();
+    return out.filter(([q]) => { const k = JSON.stringify(q); if (seen.has(k)) return false; seen.add(k); return true; });
   }
   async function osmGeocode(list, progress) {
     const out = [];
@@ -1830,8 +1892,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     S.planning = true; S.planMsg = { t: "Sto localizzando gli indirizzi e cercando il giro più veloce… (fino a mezzo minuto)" }; render();
     for (const s of todoStops()) if (s.clientId && s.geoFor !== s.addr) { const c = S.rubrica.clients.find((c) => c.id === s.clientId); if (c && c.geoFor === s.addr && hasGeo(c)) { s.lat = c.lat; s.lon = c.lon; s.prec = c.prec; s.geoFor = s.addr; } }
     const need = [];
-    if (st.addr && st.geoFor !== st.addr) need.push({ ref: st, addr: st.addr });
-    for (const s of todoStops()) if (s.geoFor !== s.addr) need.push({ ref: s, addr: s.addr });
+    if (st.addr && (st.geoFor !== st.addr || !hasGeo(st))) need.push({ ref: st, addr: st.addr });
+    for (const s of todoStops()) if (s.geoFor !== s.addr || !hasGeo(s)) need.push({ ref: s, addr: s.addr });
     let geoOk = true;
     if (need.length) {
       try {
@@ -2088,7 +2150,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       el("div", { class: "plate" + (ch && ch.cls === "late" ? " bad" : ""), text: String(pos) }),
       el("div", { style: "min-width:0" }, el("div", { class: "iname", text: s.name || s.addr }), el("div", { class: "iaddr", text: [s.name ? s.addr : "", s.until ? "entro " + s.until : "", s.lunchFrom && s.lunchTo ? `pausa ${s.lunchFrom}–${s.lunchTo}` : "", s.cod > 0 ? "contrassegno " + fmtEur(s.cod) : ""].filter(Boolean).join(" · ") })),
       el("div", { class: "iright" }, s.closedToday ? el("span", { class: "chip late", text: "chiuso oggi" }) : null, s.oggiMod ? el("span", { class: "chip tight", text: "orario di oggi" }) : null, isCons(s) ? el("span", { class: "chip tight", text: "consegna" }) : null, info && ready ? el("span", { class: "eta", text: fmtMin(info.eta) }) : null, ch && ch.cls !== "ok" ? el("span", { class: "chip " + ch.cls, text: ch.t }) : null,
-        s.geoFor === s.addr && !hasGeo(s) ? el("span", { class: "chip late", text: "indirizzo non trovato" }) : null));
+        s.geoFor === s.addr && !hasGeo(s) ? el("span", { class: "chip late", text: "indirizzo non trovato" }) : null,
+        s.geoFor === s.addr && hasGeo(s) && s.prec === "comune" ? el("span", { class: "chip tight", text: "posizione approssimata" }) : null));
     const item = el("div", { class: "item", id: "item-" + s.id },
       el("div", { class: "itemrow" }, head, navLink(s, { class: "navmini", "aria-label": "Naviga verso " + (s.name || s.addr) }, ico("nav"))));
     if (open) {
@@ -2439,7 +2502,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     if (S.clientEdit === c.id) { resetClientForm(); $("clientBox").open = false; renderRubrica(); return; }
     S.confirm = null;
     S.clientEdit = c.id;
-    $("kName").value = c.name; $("kAddr").value = c.addr; $("kFrom").value = c.from || ""; $("kUntil").value = c.until || ""; $("kNote").value = c.note || "";
+    $("kName").value = c.name; fillAddr("k", c.addr); $("kFrom").value = c.from || ""; $("kUntil").value = c.until || ""; $("kNote").value = c.note || "";
     $("kLf").value = (c.lunch && c.lunch.from) || ""; $("kLt").value = (c.lunch && c.lunch.to) || "";
     for (let d = 1; d <= 7; d++) { const w = c.week && c.week[d]; $("kd" + d + "c").checked = !!(w && w.closed); $("kd" + d + "u").value = (w && w.until) || ""; $("kd" + d + "u").disabled = !!(w && w.closed); }
     $("kWeek").open = !!(c.week && Object.keys(c.week).length);
@@ -2623,7 +2686,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 
   $("singleForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const addr = $("sAddr").value.trim(); if (!addr) return;
+    const af = readAddr("s"), ap = addrProblem(af, "s"); if (ap) { toast(ap[0]); $(ap[1]).focus(); return; }
+    const addr = composeAddr(af);
     const cod = parseNum($("sCod").value);
     const data = { addr, kind: $("sKind").value === "consegna" ? "consegna" : "ritiro", name: $("sName").value.trim(), from: $("sFrom").value, until: $("sUntil").value, cod: cod > 0 ? cod : 0 };
     if ($("sSave").checked) {
@@ -2743,8 +2807,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   $("clientForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveClient(); });
   $("kSubmit").addEventListener("click", () => saveClient());
   function saveClient() {
-    const name = $("kName").value.trim(), addr = $("kAddr").value.trim();
-    if (!name || !addr) { toast(!name ? "Scrivi il nome del cliente" : "Scrivi l'indirizzo del cliente"); $(!name ? "kName" : "kAddr").focus(); return; }
+    const name = $("kName").value.trim(), af = readAddr("k"), addr = composeAddr(af);
+    if (!name) { toast("Scrivi il nome del cliente"); $("kName").focus(); return; }
+    const ap = addrProblem(af, "k"); if (ap) { toast(ap[0]); $(ap[1]).focus(); return; }
     const data = { name, addr, from: $("kFrom").value, until: $("kUntil").value, note: $("kNote").value.trim() };
     const lf = $("kLf").value, lt = $("kLt").value;
     if ((lf && !lt) || (!lf && lt) || (lf && lt && toMin(lt) <= toMin(lf))) { toast("Pausa pranzo: scrivi l'inizio e la fine, con la fine dopo l'inizio"); $(lf ? "kLt" : "kLf").focus(); return; }
