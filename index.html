@@ -989,8 +989,9 @@ nav.tabs button[aria-selected="true"] .tico { background: var(--blush); }
 .lblstat b { min-height: 48px; display: flex; align-items: center; font-size: 1.15rem; color: var(--plum-ink); font-variant-numeric: tabular-nums; }
 .lmap { height: 380px; width: 100%; background: var(--mapbg); isolation: isolate; }
 .lmap .leaflet-control-attribution { font-size: 10px; }
-.lmapme { width: 40px; height: 40px; border: none; border-radius: 10px; background: #FFFFFF; color: #1A73E8; display: grid; place-items: center; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
-.lmapme svg { width: 22px; height: 22px; }
+.lmapme { height: 40px; border: none; border-radius: 999px; background: #FFFFFF; color: #1A73E8; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; font: 700 14px var(--body); }
+.lmapme svg { width: 20px; height: 20px; flex: none; }
+.lmapme.on { background: #1A73E8; color: #FFFFFF; }
 .lpin { background: none; border: none; }
 details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-ink); min-height: 44px; display: flex; align-items: center; }
 .days { display: grid; gap: 8px; margin-top: 8px; }
@@ -1272,7 +1273,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 09/12/2026 · posizione sempre sulla mappa</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 09/12/2026 · segui la posizione sul tracciato</p>
   </section>
 </div>
 
@@ -2418,7 +2419,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
 
   // street map (Leaflet + OpenStreetMap tiles); the map element is kept between renders so zoom and position stay put
-  let lmapEl = null, lmap = null, lLayer = null, lKey = "";
+  let lmapEl = null, lmap = null, lLayer = null, lKey = "", lDot = null, lPassed = null, lMeBtn = null;
   const routeBusy = new Set(), routeFail = new Set();
   function wantRoute(chain) {
     const key = chain.map(ck).join(";");
@@ -2436,22 +2437,24 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       lmap.attributionControl.setPrefix(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · percorsi <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM/FOSSGIS</a>' }).addTo(lmap);
       L.control.scale({ imperial: false }).addTo(lmap);
+      // "Segui": the map follows the courier (and keeps the screen on); moving the map by hand stops it
       const Me = L.Control.extend({ options: { position: "topright" }, onAdd: () => {
-        const b = L.DomUtil.create("button", "lmapme"); b.type = "button"; b.title = "Centra sulla mia posizione"; b.setAttribute("aria-label", "Centra sulla mia posizione");
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+        const b = L.DomUtil.create("button", "lmapme"); b.type = "button"; lMeBtn = b;
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Segui</span>';
         L.DomEvent.disableClickPropagation(b);
         L.DomEvent.on(b, "click", () => {
-          if (liveFresh()) { lmap.setView([live.pos.lat, live.pos.lon], Math.max(lmap.getZoom(), 15)); return; }
-          toast(live.err === "denied" ? "Posizione non consentita: attivala per Safari nelle Impostazioni di iPhone" : "Cerco la tua posizione…");
-          if (!live.err) liveSync();
+          if (S.follow) { setFollow(false); return; }
+          if (!liveFresh()) { toast(live.err === "denied" ? "Posizione non consentita: attivala per Safari nelle Impostazioni di iPhone" : "Cerco la tua posizione…"); if (!live.err) liveSync(); return; }
+          setFollow(true); lmap.setView([live.pos.lat, live.pos.lon], Math.max(lmap.getZoom(), 16));
         });
-        return b;
+        followBtn(); return b;
       } });
       new Me().addTo(lmap);
+      lmap.on("dragstart", () => { if (S.follow) setFollow(false); });
       lLayer = L.layerGroup().addTo(lmap);
     }
     lmap.invalidateSize(false);
-    lLayer.clearLayers();
+    lLayer.clearLayers(); lDot = null; lPassed = null;
     const ll = (p) => [p.lat, p.lon], v = visited(), todo = todoStops(), next = todo[0], ready = g.planned && !g.dirty;
     const doneChain = [start, ...v].filter(hasGeo), last = doneChain[doneChain.length - 1];
     const todoChain = (last ? [last] : []).concat(todo.filter(hasGeo));
@@ -2467,7 +2470,6 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     part(doneChain, { color: cssVar("--plum-ink", "#72243E"), weight: 5, opacity: .85 });
     part(todoChain, { color: "#D4537E", weight: 5, opacity: .9 });
     part(backChain, { color: "#94586E", weight: 4, opacity: .75, dashArray: "8 8" });
-    if (liveFresh() && gpsOn()) L.circleMarker([live.pos.lat, live.pos.lon], { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }).bindTooltip("Sei qui").addTo(lLayer);
     const pin = (p, cls, html, size, title, onClick) => { const m = L.marker(ll(p), { icon: L.divIcon({ className: "lpin " + cls, html: "<span>" + html + "</span>", iconSize: [size, size] }), title, keyboard: true }); if (onClick) m.on("click", onClick); m.addTo(lLayer); };
     if (start) pin(start, "home", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-7 8 7M7 10v9h10v-9"/></svg>', 34, "Partenza: " + S.settings.start.addr);
     g.stops.forEach((s, i) => {
@@ -2478,7 +2480,9 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     });
     const pts = [start, ...g.stops].filter(hasGeo);
     const key = pts.map((p) => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|");
+    if (pts.length && key !== lKey && S.follow) lKey = key;
     if (pts.length && key !== lKey) { lKey = key; if (pts.length === 1) lmap.setView(ll(pts[0]), 14); else lmap.fitBounds(L.latLngBounds(pts.map(ll)), { padding: [36, 36], maxZoom: 15 }); }
+    liveDraw();
   }
 
   function openEdit(s) {
@@ -3310,9 +3314,69 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   const liveFresh = () => !!live.pos && Date.now() - live.pos.at < 3 * 60000;
   // the phone's position is read whenever today's trip is on screen (the times use it only once the trip has started)
   const gpsOn = () => S.settings.useGps !== false && S.giro.day === today() && todoStops().length > 0;
-  // km and minutes from where the phone is to the stop: road distance (refreshed at most once a minute), scaled while moving
+  // ---- where the courier is on the drawn route to the next stop ----
+  // the street line from the last closed stop (or the start) through the stops still to do, when it has arrived
+  function todoLine() {
+    const doneChain = [startPt(), ...visited()].filter(hasGeo), last = doneChain[doneChain.length - 1];
+    const chain = (last ? [last] : []).concat(todoStops().filter(hasGeo));
+    if (chain.length < 2) return null;
+    const key = chain.map(ck).join(";"), line = road.geo[key];
+    if (!line || line.length < 2) return null;
+    if (!live.cum || live.cum.key !== key) {
+      const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + hav({ lat: line[i - 1][0], lon: line[i - 1][1] }, { lat: line[i][0], lon: line[i][1] }));
+      live.cum = { key, cum }; live.lastAlong = 0;
+    }
+    return { key, line, cum: live.cum.cum, next: chain[1] };
+  }
+  // closest point of the line to p (km from the line, km along it); with near, among the passages closer than
+  // 80 m the one that follows the progress so far (a road driven twice is not mistaken for the way back)
+  function project(tl, p, near) {
+    const kx = 111.32 * Math.cos(p.lat * Math.PI / 180), ky = 110.57, L = tl.line, hits = [];
+    let best = null;
+    for (let i = 0; i < L.length - 1; i++) {
+      const ax = (L[i][1] - p.lon) * kx, ay = (L[i][0] - p.lat) * ky, dx = (L[i + 1][1] - L[i][1]) * kx, dy = (L[i + 1][0] - L[i][0]) * ky;
+      const l2 = dx * dx + dy * dy, t = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      const d = Math.hypot(ax + t * dx, ay + t * dy), along = tl.cum[i] + t * (tl.cum[i + 1] - tl.cum[i]);
+      const h = { d, i, t, along, pt: [L[i][0] + t * (L[i + 1][0] - L[i][0]), L[i][1] + t * (L[i + 1][1] - L[i][1])] };
+      if (!best || d < best.d) best = h;
+      if (d <= 0.08) hits.push(h);
+    }
+    if (near != null && hits.length) { const ahead = hits.filter((h) => h.along >= near - 0.3); return (ahead.length ? ahead : hits).reduce((a, b) => (b.along < a.along ? b : a)); }
+    return best;
+  }
+  // progress to the next stop: { tl, pos, kmLeft } on the route, { off: true } when more than 250 m away from it
+  function liveProgress() {
+    if (!liveFresh() || depTime() == null) return null;
+    const tl = todoLine(); if (!tl) return null;
+    const pos = project(tl, live.pos, live.lastAlong || 0);
+    if (!pos || pos.d > 0.25) return { off: true, tl };
+    const st = project(tl, tl.next, 0);
+    live.lastAlong = pos.along;
+    return { tl, pos, kmLeft: Math.max(0, st.along - pos.along) };
+  }
+  // the blue dot, the part of the route already driven (grey), and the map following when asked
+  function liveDraw() {
+    if (!lmap || !lLayer || !window.L) return;
+    if (!liveFresh() || !gpsOn()) { if (lDot) { lLayer.removeLayer(lDot); lDot = null; } if (lPassed) { lLayer.removeLayer(lPassed); lPassed = null; } return; }
+    const L = window.L, here = [live.pos.lat, live.pos.lon], pr = liveProgress();
+    const passed = pr && !pr.off ? pr.tl.line.slice(0, pr.pos.i + 1).concat([pr.pos.pt]) : null;
+    if (passed && passed.length > 1) { if (lPassed) lPassed.setLatLngs(passed); else lPassed = L.polyline(passed, { color: "#9A8F94", weight: 6, opacity: .95, lineCap: "round", lineJoin: "round" }).addTo(lLayer); }
+    else if (lPassed) { lLayer.removeLayer(lPassed); lPassed = null; }
+    if (lDot) lDot.setLatLng(here); else lDot = L.circleMarker(here, { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }).bindTooltip("Sei qui").addTo(lLayer);
+    lDot.bringToFront();
+    if (S.follow) lmap.panTo(here, { animate: true });
+  }
+  function followBtn() { if (lMeBtn) { lMeBtn.classList.toggle("on", !!S.follow); lMeBtn.lastChild.textContent = S.follow ? "Ti seguo" : "Segui"; lMeBtn.title = S.follow ? "Smetti di seguire la posizione" : "Segui la mia posizione"; } }
+  // following keeps the screen on, so that the phone keeps sending the position to the app
+  async function wakeOn() { try { if ("wakeLock" in navigator && !live.wake) { live.wake = await navigator.wakeLock.request("screen"); live.wake.addEventListener("release", () => { live.wake = null; }); } } catch {} }
+  function wakeOff() { try { if (live.wake) live.wake.release(); } catch {} live.wake = null; }
+  function setFollow(on) { S.follow = !!on; followBtn(); if (on) wakeOn(); else wakeOff(); }
+  // km and minutes from where the phone is to the stop: along the drawn route when on it, otherwise
+  // road distance (refreshed at most once a minute), scaled while moving
   function liveLeg(s) {
     if (!liveFresh() || !hasGeo(s)) return null;
+    const pr = liveProgress();
+    if (pr && !pr.off && pr.tl.next === s) return { km: pr.kmLeft, min: (pr.kmLeft / speedInfo().speed) * 60, onRoute: true };
     const direct = hav(live.pos, s), r = live.road;
     let km = direct * ROAD;
     if (r && r.stopId === s.id && Date.now() - r.at < 10 * 60000) { const d0 = hav(r.from, s); km = d0 > 0.05 ? r.km * (direct / d0) : r.km; }
@@ -3321,6 +3385,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   async function liveRoad() {
     const next = todoStops()[0];
     if (!next || !hasGeo(next) || !liveFresh() || live.busy) return;
+    const pr = liveProgress(); if (pr && !pr.off && pr.tl.next === next) return;
     const r = live.road;
     if (r && r.stopId === next.id && (Date.now() - r.at < 60000 || hav(r.from, live.pos) < 0.15)) return;
     live.busy = true;
@@ -3343,6 +3408,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     if (want && live.watch == null) {
       live.watch = navigator.geolocation.watchPosition((p) => {
         live.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; live.err = "";
+        liveDraw(); const n = document.querySelector(".livenote"); if (n) n.textContent = liveNote() || "";
         liveRoad(); liveRender(false);
       }, (e) => { live.err = e && e.code === 1 ? "denied" : "unavailable"; liveRender(true); }, { enableHighAccuracy: true, maximumAge: 20000, timeout: 30000 });
     } else if (!want && live.watch != null) { navigator.geolocation.clearWatch(live.watch); live.watch = null; }
@@ -3353,10 +3419,15 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     if (!gpsOn()) return null;
     if (live.err === "denied") return "Posizione non consentita: gli orari si aggiornano solo quando chiudi le tappe. Per attivarla: Impostazioni di iPhone › Privacy › Localizzazione › Siti web di Safari.";
     if (!liveFresh()) return live.err ? "Posizione non disponibile adesso: gli orari si aggiornano con l'ora e le tappe chiuse." : "Cerco la tua posizione per aggiornare gli orari…";
-    const next = todoStops()[0], lv = next ? liveLeg(next) : null, at = new Date(live.pos.at);
-    return "Posizione aggiornata alle " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + (lv ? ` · prossima tappa a ${kmFmt(lv.km)} km, circa ${Math.max(1, Math.round(lv.min))} min` : "");
+    const next = todoStops()[0], lv = next ? liveLeg(next) : null, at = new Date(live.pos.at), pr = liveProgress();
+    const hm = (m) => fmtMin(Math.round(m));
+    let t = "Posizione aggiornata alle " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0");
+    if (!lv) return t;
+    const n = S.giro.stops.indexOf(next) + 1;
+    if (pr && pr.off) t += " · sei fuori dal percorso disegnato";
+    return t + ` · mancano ${kmFmt(lv.km)} km alla tappa ${n}` + (depTime() != null ? `, arrivo verso le ${hm(nowMin() + lv.min)}` : `, circa ${Math.max(1, Math.round(lv.min))} min`);
   }
-  document.addEventListener("visibilitychange", () => { liveSync(); if (document.visibilityState === "visible") liveRender(true); });
+  document.addEventListener("visibilitychange", () => { liveSync(); if (document.visibilityState === "visible") { if (S.follow) wakeOn(); liveRender(true); } });
   // ---------- start ----------
   loadLocal();
   render();
