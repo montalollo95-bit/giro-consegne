@@ -989,6 +989,8 @@ nav.tabs button[aria-selected="true"] .tico { background: var(--blush); }
 .lblstat b { min-height: 48px; display: flex; align-items: center; font-size: 1.15rem; color: var(--plum-ink); font-variant-numeric: tabular-nums; }
 .lmap { height: 380px; width: 100%; background: var(--mapbg); isolation: isolate; }
 .lmap .leaflet-control-attribution { font-size: 10px; }
+.lmapme { width: 40px; height: 40px; border: none; border-radius: 10px; background: #FFFFFF; color: #1A73E8; display: grid; place-items: center; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
+.lmapme svg { width: 22px; height: 22px; }
 .lpin { background: none; border: none; }
 details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-ink); min-height: 44px; display: flex; align-items: center; }
 .days { display: grid; gap: 8px; margin-top: 8px; }
@@ -1270,7 +1272,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 09/12/2026 · orari aggiornati durante il giro</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 09/12/2026 · posizione sempre sulla mappa</p>
   </section>
 </div>
 
@@ -2434,6 +2436,18 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       lmap.attributionControl.setPrefix(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · percorsi <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM/FOSSGIS</a>' }).addTo(lmap);
       L.control.scale({ imperial: false }).addTo(lmap);
+      const Me = L.Control.extend({ options: { position: "topright" }, onAdd: () => {
+        const b = L.DomUtil.create("button", "lmapme"); b.type = "button"; b.title = "Centra sulla mia posizione"; b.setAttribute("aria-label", "Centra sulla mia posizione");
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+        L.DomEvent.disableClickPropagation(b);
+        L.DomEvent.on(b, "click", () => {
+          if (liveFresh()) { lmap.setView([live.pos.lat, live.pos.lon], Math.max(lmap.getZoom(), 15)); return; }
+          toast(live.err === "denied" ? "Posizione non consentita: attivala per Safari nelle Impostazioni di iPhone" : "Cerco la tua posizione…");
+          if (!live.err) liveSync();
+        });
+        return b;
+      } });
+      new Me().addTo(lmap);
       lLayer = L.layerGroup().addTo(lmap);
     }
     lmap.invalidateSize(false);
@@ -2453,7 +2467,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     part(doneChain, { color: cssVar("--plum-ink", "#72243E"), weight: 5, opacity: .85 });
     part(todoChain, { color: "#D4537E", weight: 5, opacity: .9 });
     part(backChain, { color: "#94586E", weight: 4, opacity: .75, dashArray: "8 8" });
-    if (liveFresh() && tripOn()) L.circleMarker([live.pos.lat, live.pos.lon], { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }).bindTooltip("Sei qui").addTo(lLayer);
+    if (liveFresh() && gpsOn()) L.circleMarker([live.pos.lat, live.pos.lon], { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }).bindTooltip("Sei qui").addTo(lLayer);
     const pin = (p, cls, html, size, title, onClick) => { const m = L.marker(ll(p), { icon: L.divIcon({ className: "lpin " + cls, html: "<span>" + html + "</span>", iconSize: [size, size] }), title, keyboard: true }); if (onClick) m.on("click", onClick); m.addTo(lLayer); };
     if (start) pin(start, "home", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-7 8 7M7 10v9h10v-9"/></svg>', 34, "Partenza: " + S.settings.start.addr);
     g.stops.forEach((s, i) => {
@@ -3294,7 +3308,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   // ---------- live position during the trip (only while the app is open and on screen) ----------
   const live = { pos: null, watch: null, road: null, busy: false, err: "", shown: 0 };
   const liveFresh = () => !!live.pos && Date.now() - live.pos.at < 3 * 60000;
-  const tripOn = () => S.settings.useGps !== false && S.giro.day === today() && todoStops().length > 0 && depTime() != null;
+  // the phone's position is read whenever today's trip is on screen (the times use it only once the trip has started)
+  const gpsOn = () => S.settings.useGps !== false && S.giro.day === today() && todoStops().length > 0;
   // km and minutes from where the phone is to the stop: road distance (refreshed at most once a minute), scaled while moving
   function liveLeg(s) {
     if (!liveFresh() || !hasGeo(s)) return null;
@@ -3324,7 +3339,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     live.shown = Date.now(); render();
   }
   function liveSync() {
-    const want = tripOn() && document.visibilityState === "visible" && !!navigator.geolocation;
+    const want = gpsOn() && document.visibilityState === "visible" && !!navigator.geolocation;
     if (want && live.watch == null) {
       live.watch = navigator.geolocation.watchPosition((p) => {
         live.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; live.err = "";
@@ -3335,7 +3350,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   }
   // the line under the counters: where the times come from
   function liveNote() {
-    if (!tripOn()) return null;
+    if (!gpsOn()) return null;
     if (live.err === "denied") return "Posizione non consentita: gli orari si aggiornano solo quando chiudi le tappe. Per attivarla: Impostazioni di iPhone › Privacy › Localizzazione › Siti web di Safari.";
     if (!liveFresh()) return live.err ? "Posizione non disponibile adesso: gli orari si aggiornano con l'ora e le tappe chiuse." : "Cerco la tua posizione per aggiornare gli orari…";
     const next = todoStops()[0], lv = next ? liveLeg(next) : null, at = new Date(live.pos.at);
