@@ -1234,6 +1234,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
         <label for="stopMin">Minuti a tappa<input id="stopMin" type="number" min="0" max="120" step="1" inputmode="numeric"></label>
       </div>
       <label class="check" for="retBase"><input id="retBase" type="checkbox"> A fine giro torno al punto di partenza</label>
+      <label class="check" for="useGps"><input id="useGps" type="checkbox"> Durante il giro usa la posizione del telefono per aggiornare gli orari (solo con l'app aperta)</label>
       <label class="check" for="needProof"><input id="needProof" type="checkbox"> Apri sempre firma, nome e foto quando chiudo una tappa</label>
       <label for="navApp">Navigatore quando tocchi Naviga<select id="navApp">
         <option value="">Chiedi ogni volta</option><option value="google">Google Maps</option><option value="apple">Mappe di Apple</option><option value="waze">Waze</option>
@@ -1269,7 +1270,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       </div>
     </details>
     <button class="btn" type="button" id="settingsDone">Fatto, torna al giro</button>
-    <p class="small muted" id="appVer" style="text-align:center">Versione 30/11/2026 · giro completo anche in Mappe di Apple</p>
+    <p class="small muted" id="appVer" style="text-align:center">Versione 09/12/2026 · orari aggiornati durante il giro</p>
   </section>
 </div>
 
@@ -1517,7 +1518,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
 
   // ---------- state ----------
   const def = {
-    settings: () => ({ start: { addr: "", time: "08:00", lat: null, lon: null, geoFor: "", prec: "" }, speed: 30, stopMin: 5, returnToBase: true, needProof: false, navApp: "", v3: true }),
+    settings: () => ({ start: { addr: "", time: "08:00", lat: null, lon: null, geoFor: "", prec: "" }, speed: 30, stopMin: 5, returnToBase: true, needProof: false, navApp: "", useGps: true, v3: true }),
     giro: () => ({ day: today(), planned: false, dirty: false, startedAt: null, stops: [] }),
     rubrica: () => ({ clients: [] }),
     cod: () => ({ items: [] }),
@@ -1735,14 +1736,26 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     return { pt: startPt(), t0 };
   }
 
+  // when the courier left for the next stop: the last closed stop, or the start of the trip (null = not left yet)
+  function depTime() {
+    if (S.giro.day !== today()) return null;
+    const v = visited(); if (v.length) return v[v.length - 1].doneAt;
+    return S.giro.startedAt != null ? S.giro.startedAt : null;
+  }
   function schedule() {
-    const o = origin();
-    let t = o.t0, prev = o.pt, km = 0, approx = false;
+    const o = origin(), dep = depTime();
+    let t = o.t0, prev = o.pt, km = 0, approx = false, first = true;
     const map = new Map();
     for (const s of todoStops()) {
+      // first stop on the way: from the phone's position when known, otherwise from the departure time:
+      // within the expected time nothing moves; once the leg takes longer (queues, traffic) the times move on with the clock
+      const lv = first && dep != null ? liveLeg(s) : null;
       let leg = legMinutes(prev, s);
-      if (leg == null) { leg = prev ? 10 : 0; if (prev || !hasGeo(s)) approx = true; } else km += roadKm(prev, s);
+      if (lv) { leg = lv.min; km += lv.km; }
+      else if (leg == null) { leg = prev ? 10 : 0; if (prev || !hasGeo(s)) approx = true; } else km += roadKm(prev, s);
       let arr = t + leg, wait = 0;
+      if (first && dep != null) arr = lv ? nowMin() + lv.min : Math.max(dep + leg, nowMin());
+      first = false;
       const until = toMin(s.until), open = fitOpen(arr, s);
       if (open > arr) { wait = open - arr; arr = open; }
       map.set(s.id, { eta: arr, wait, margin: until != null ? until - arr : null });
@@ -2188,6 +2201,8 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
       el("div", {}, el("b", { text: ready && todo.length ? kmFmt(sch.km) : "–" }), el("span", { text: "km stimati" })),
       el("div", { class: lateN && ready ? "warn" : "" }, el("b", { text: ready && todo.length ? fmtMin(sch.end) : "–" }), el("span", { text: lateN && ready ? `fine · ${lateN} in ritardo` : "fine giro" }))));
 
+    const ln = ready && todo.length ? liveNote() : null;
+    if (ln) box.append(el("p", { class: "foot livenote", text: ln }));
     if (S.planMsg) box.append(el("div", { class: "msg " + (S.planMsg.k || ""), text: S.planMsg.t }));
 
     if (todo.length && !ready) {
@@ -2438,6 +2453,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     part(doneChain, { color: cssVar("--plum-ink", "#72243E"), weight: 5, opacity: .85 });
     part(todoChain, { color: "#D4537E", weight: 5, opacity: .9 });
     part(backChain, { color: "#94586E", weight: 4, opacity: .75, dashArray: "8 8" });
+    if (liveFresh() && tripOn()) L.circleMarker([live.pos.lat, live.pos.lon], { radius: 9, color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }).bindTooltip("Sei qui").addTo(lLayer);
     const pin = (p, cls, html, size, title, onClick) => { const m = L.marker(ll(p), { icon: L.divIcon({ className: "lpin " + cls, html: "<span>" + html + "</span>", iconSize: [size, size] }), title, keyboard: true }); if (onClick) m.on("click", onClick); m.addTo(lLayer); };
     if (start) pin(start, "home", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-7 8 7M7 10v9h10v-9"/></svg>', 34, "Partenza: " + S.settings.start.addr);
     g.stops.forEach((s, i) => {
@@ -2773,7 +2789,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     $("speedNote").textContent = si.learned
       ? `Velocità calcolata da ${si.n} tratte reali tra una tappa e l'altra, togliendo ${s.stopMin} minuti di sosta. Si aggiorna da sola a ogni tappa chiusa.`
       : `Per ora uso 30 km/h. Dopo le prime 3 tratte la calcolo da sola dai tuoi tempi reali tra una tappa e l'altra, togliendo ${s.stopMin} minuti di sosta${si.n ? ` (tratte registrate finora: ${si.n})` : ""}.`;
-    $("retBase").checked = !!s.returnToBase; $("needProof").checked = !!s.needProof;
+    $("retBase").checked = !!s.returnToBase; $("needProof").checked = !!s.needProof; $("useGps").checked = s.useGps !== false;
     $("navApp").value = NAV[s.navApp] ? s.navApp : "";
   }
 
@@ -2785,6 +2801,7 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
     if (S.editId && !findStop(S.editId)) { S.editId = null; $("stopEdit").hidden = true; }
     renderOggi(); renderClose(); renderRubrica(); renderCod(); if (S.tab === "riepilogo") renderRiepilogo(); renderSettings();
+    liveSync();
   }
   function go(tab) { S.tab = tab; S.confirm = null; render(); window.scrollTo({ top: 0 }); }
 
@@ -2799,11 +2816,11 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
     if (addr !== s.start.addr) { s.start.addr = addr; s.start.lat = null; s.start.lon = null; s.start.geoFor = ""; if (S.giro.planned) S.giro.dirty = true; }
     s.start.time = $("startTime").value || s.start.time;
     const sm = Number($("stopMin").value); if (sm >= 0 && sm <= 120) s.stopMin = sm;
-    s.returnToBase = $("retBase").checked; s.needProof = $("needProof").checked;
+    s.returnToBase = $("retBase").checked; s.needProof = $("needProof").checked; s.useGps = $("useGps").checked;
     s.navApp = NAV[$("navApp").value] ? $("navApp").value : "";
     persist("settings"); persist("giro"); render(); toast("Impostazioni salvate");
   };
-  ["startAddr", "startTime", "stopMin", "retBase", "needProof", "navApp"].forEach((id) => $(id).addEventListener("change", onSetting));
+  ["startAddr", "startTime", "stopMin", "retBase", "needProof", "navApp", "useGps"].forEach((id) => $(id).addEventListener("change", onSetting));
 
   $("sePin").addEventListener("click", () => {
     const s = findStop(S.editId); if (!s) return;
@@ -3274,6 +3291,57 @@ details.dayset > summary { cursor: pointer; font-weight: 600; color: var(--plum-
   })();
   $("dgBox").addEventListener("toggle", () => { if ($("dgBox").open && window.__dg) window.__dg.show(); });
   $("dgClear").addEventListener("click", () => { if (window.__dg) window.__dg.clear(); });
+  // ---------- live position during the trip (only while the app is open and on screen) ----------
+  const live = { pos: null, watch: null, road: null, busy: false, err: "", shown: 0 };
+  const liveFresh = () => !!live.pos && Date.now() - live.pos.at < 3 * 60000;
+  const tripOn = () => S.settings.useGps !== false && S.giro.day === today() && todoStops().length > 0 && depTime() != null;
+  // km and minutes from where the phone is to the stop: road distance (refreshed at most once a minute), scaled while moving
+  function liveLeg(s) {
+    if (!liveFresh() || !hasGeo(s)) return null;
+    const direct = hav(live.pos, s), r = live.road;
+    let km = direct * ROAD;
+    if (r && r.stopId === s.id && Date.now() - r.at < 10 * 60000) { const d0 = hav(r.from, s); km = d0 > 0.05 ? r.km * (direct / d0) : r.km; }
+    return { km, min: (km / speedInfo().speed) * 60 };
+  }
+  async function liveRoad() {
+    const next = todoStops()[0];
+    if (!next || !hasGeo(next) || !liveFresh() || live.busy) return;
+    const r = live.road;
+    if (r && r.stopId === next.id && (Date.now() - r.at < 60000 || hav(r.from, live.pos) < 0.15)) return;
+    live.busy = true;
+    try {
+      const j = await osrmGet("/route/v1/driving/" + lonlat([live.pos, next]) + "?overview=false");
+      const rt = j.routes && j.routes[0];
+      if (rt && isFinite(rt.distance)) live.road = { stopId: next.id, from: { lat: live.pos.lat, lon: live.pos.lon }, km: rt.distance / 1000, at: Date.now() };
+    } catch {} finally { live.busy = false; }
+    liveRender(true);
+  }
+  function liveRender(force) {
+    if (S.tab !== "oggi" || document.visibilityState !== "visible") return;
+    if (document.activeElement && document.activeElement.matches("input, textarea")) return;
+    if (!$("deliverSheet").hidden || !$("pinSheet").hidden || !$("addSheet").hidden) return;
+    if (!force && Date.now() - live.shown < 30000) return;
+    live.shown = Date.now(); render();
+  }
+  function liveSync() {
+    const want = tripOn() && document.visibilityState === "visible" && !!navigator.geolocation;
+    if (want && live.watch == null) {
+      live.watch = navigator.geolocation.watchPosition((p) => {
+        live.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; live.err = "";
+        liveRoad(); liveRender(false);
+      }, (e) => { live.err = e && e.code === 1 ? "denied" : "unavailable"; liveRender(true); }, { enableHighAccuracy: true, maximumAge: 20000, timeout: 30000 });
+    } else if (!want && live.watch != null) { navigator.geolocation.clearWatch(live.watch); live.watch = null; }
+    if (S.settings.useGps === false) { live.pos = null; live.road = null; }
+  }
+  // the line under the counters: where the times come from
+  function liveNote() {
+    if (!tripOn()) return null;
+    if (live.err === "denied") return "Posizione non consentita: gli orari si aggiornano solo quando chiudi le tappe. Per attivarla: Impostazioni di iPhone › Privacy › Localizzazione › Siti web di Safari.";
+    if (!liveFresh()) return live.err ? "Posizione non disponibile adesso: gli orari si aggiornano con l'ora e le tappe chiuse." : "Cerco la tua posizione per aggiornare gli orari…";
+    const next = todoStops()[0], lv = next ? liveLeg(next) : null, at = new Date(live.pos.at);
+    return "Posizione aggiornata alle " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + (lv ? ` · prossima tappa a ${kmFmt(lv.km)} km, circa ${Math.max(1, Math.round(lv.min))} min` : "");
+  }
+  document.addEventListener("visibilitychange", () => { liveSync(); if (document.visibilityState === "visible") liveRender(true); });
   // ---------- start ----------
   loadLocal();
   render();
