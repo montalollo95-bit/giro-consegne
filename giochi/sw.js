@@ -1,6 +1,6 @@
 // Rende i giochi disponibili senza rete.
 // Se si modifica un file, aumentare il numero di versione.
-const CACHE = 'giochi-v3';
+const CACHE = 'giochi-v4';
 const FILES = ['./', 'index.html', 'three.min.js', 'scene3d.js', 'golf.js', 'bullone3d.js', 'bullone.js', 'elica3d.js', 'flipper.js', 'aereo.js', 'mattoni3d.js', 'cover-bullone.jpg', 'cover-elica.jpg', 'cover-golf.jpg', 'cover-aereo.jpg', 'cover-flipper.jpg', 'cover-mattoni.jpg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
