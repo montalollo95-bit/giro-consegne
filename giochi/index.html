@@ -111,6 +111,14 @@ h1,h2,p{margin:0}
 #v-jump{background:var(--coral);color:var(--text)}
 #v-ctl .on{background:var(--sun);fill:var(--text)}
 
+/* Arcade */
+.arc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#i-ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;height:64px;touch-action:none}
+#i-ctl button{background:var(--deep);border-radius:16px;touch-action:none}
+#i-ctl button:active{background:var(--line)}
+#i-ctl svg{width:28px;fill:var(--ink);vertical-align:middle;pointer-events:none}
+#i-ctl [data-a=t]{background:var(--sun)}#i-ctl [data-a=t] svg{fill:var(--text)}
+
 /* 2048 */
 #t-area{touch-action:none;display:grid;place-items:center;container-type:size}
 #tray{width:min(100cqw,100cqh,480px);aspect-ratio:1;background:var(--deep);border-radius:16px;padding:6px}
@@ -168,6 +176,7 @@ dialog .b.main{background:var(--sun)}
  #v-ctl>*{pointer-events:auto;opacity:.72}
  #v-pad{width:190px}
  #v-jump{flex:none;width:120px}
+ #i-ctl{height:46px}
  #home h1{font-size:32px}
  #sudoku .area{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px 16px;flex-flow:column wrap}
  #grid{width:min(100cqh,50cqw)}
@@ -198,7 +207,7 @@ dialog .b.main{background:var(--sun)}
 </svg>
 
 <main id="home">
- <header><h1>Giochi in volo</h1><p>Sette giochi che non hanno bisogno di rete.</p><p id="offline"></p></header>
+ <header><h1>Giochi in volo</h1><p>Dieci giochi che non hanno bisogno di rete.</p><p id="offline"></p></header>
  <a class="wide" href="#elica"><span class="frame"><canvas id="cover" aria-hidden="true"></canvas></span><b>Capitan Elica</b><small id="st-elica"></small></a>
  <nav class="windows">
   <a href="#sudoku"><span class="frame"><svg viewBox="0 0 100 150" aria-hidden="true"><use href="#sky"/>
@@ -213,6 +222,12 @@ dialog .b.main{background:var(--sun)}
    <rect x="121" y="55" width="62" height="62" rx="8" fill="#0b3640" opacity=".25"/><rect x="117" y="50" width="62" height="62" rx="8" fill="#0d4a57"/><rect x="121" y="54" width="26" height="26" rx="4" fill="#fff9f1"/><rect x="149" y="82" width="26" height="26" rx="4" fill="#fff9f1"/><rect x="149" y="54" width="26" height="26" rx="4" fill="#8fc0c2"/><rect x="121" y="82" width="26" height="26" rx="4" fill="#8fc0c2"/><path d="M158 58v18" stroke="#0b3640" stroke-width="2.500"/><path d="M159 58l11 5-11 5z" fill="#c2331d"/><text x="134" y="74" font-size="19" font-weight="800" text-anchor="middle" fill="#c2331d" font-family="sans-serif">3</text><g stroke="#4a1942" stroke-width="2.500"><path d="M162 86v18M153 95h18M156 89l12 12M168 89l-12 12"/><circle cx="162" cy="95" r="5" fill="#4a1942"/></g></svg></span><b>Campo minato</b><small id="st-mine"></small></a>
   <a href="#dama"><span class="frame"><svg viewBox="200 0 100 150" aria-hidden="true"><use href="#sky"/>
    <g transform="rotate(8 250 82)"><rect x="221" y="55" width="66" height="66" rx="6" fill="#8f3425"/><rect x="217" y="50" width="66" height="66" rx="6" fill="#fff0df"/><path d="M217 56a6 6 0 0 1 6-6h16v22h-22zM261 50h16a6 6 0 0 1 6 6v16h-22zM239 72h22v22h-22zM217 94h22v22h-16a6 6 0 0 1-6-6zM261 94h22v16a6 6 0 0 1-6 6h-16z" fill="#f2705b"/><g stroke="#0b364055"><circle cx="228" cy="61" r="8.500" fill="#4a1942"/><circle cx="272" cy="61" r="8.500" fill="#4a1942"/><circle cx="250" cy="83" r="8.500" fill="#fff9f1"/><circle cx="228" cy="105" r="8.500" fill="#fff9f1"/></g></g></svg></span><b>Dama</b><small id="st-dama"></small></a>
+  <a href="#incastro"><span class="frame"><svg viewBox="0 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <rect x="12" y="46" width="76" height="76" rx="7" fill="#083641"/><rect x="33" y="50" width="17" height="17" rx="3" fill="#c77dff"/><path d="M36 53.5h11" stroke="#fff8" stroke-width="2"/><rect x="16" y="67" width="17" height="17" rx="3" fill="#c77dff"/><path d="M19 70.5h11" stroke="#fff8" stroke-width="2"/><rect x="33" y="67" width="17" height="17" rx="3" fill="#c77dff"/><path d="M36 70.5h11" stroke="#fff8" stroke-width="2"/><rect x="50" y="67" width="17" height="17" rx="3" fill="#c77dff"/><path d="M53 70.5h11" stroke="#fff8" stroke-width="2"/><rect x="16" y="84" width="17" height="17" rx="3" fill="#4cc9f0"/><path d="M19 87.5h11" stroke="#fff8" stroke-width="2"/><rect x="16" y="101" width="17" height="17" rx="3" fill="#4cc9f0"/><path d="M19 104.5h11" stroke="#fff8" stroke-width="2"/><rect x="33" y="101" width="17" height="17" rx="3" fill="#ffd166"/><path d="M36 104.5h11" stroke="#fff8" stroke-width="2"/><rect x="50" y="101" width="17" height="17" rx="3" fill="#ffd166"/><path d="M53 104.5h11" stroke="#fff8" stroke-width="2"/><rect x="67" y="101" width="17" height="17" rx="3" fill="#f2705b"/><path d="M70 104.5h11" stroke="#fff8" stroke-width="2"/><rect x="67" y="84" width="17" height="17" rx="3" fill="#f2705b"/><path d="M70 87.5h11" stroke="#fff8" stroke-width="2"/></svg></span><b>Incastro</b><small id="st-incastro"></small></a>
+  <a href="#serpente"><span class="frame"><svg viewBox="100 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <rect x="114" y="48" width="72" height="72" rx="8" fill="#7cc96b"/><path d="M126 108h36V88h-32V66h26" fill="none" stroke="#3a1452" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 108h36V88h-32V66h26" fill="none" stroke="#7b2cbf" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="157" cy="66" r="8.500" fill="#7b2cbf"/><g fill="#fff"><circle cx="160" cy="62" r="3"/><circle cx="160" cy="70" r="3"/></g><circle cx="161" cy="62" r="1.500"/><circle cx="161" cy="70" r="1.500"/><circle cx="175" cy="67" r="6" fill="#d62839"/><path d="M175 62l2-5" stroke="#5b3a1e" stroke-width="2"/></svg></span><b>Serpente</b><small id="st-serpente"></small></a>
+  <a href="#mattoni"><span class="frame"><svg viewBox="200 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <rect x="213" y="46" width="74" height="78" rx="8" fill="#33236b"/><rect x="218.0" y="52" width="15" height="7.5" rx="2" fill="#f2705b"/><rect x="234.5" y="52" width="15" height="7.5" rx="2" fill="#f2705b"/><rect x="251.0" y="52" width="15" height="7.5" rx="2" fill="#f2705b"/><rect x="267.5" y="52" width="15" height="7.5" rx="2" fill="#f2705b"/><rect x="218.0" y="61" width="15" height="7.5" rx="2" fill="#ffd166"/><rect x="234.5" y="61" width="15" height="7.5" rx="2" fill="#ffd166"/><rect x="251.0" y="61" width="15" height="7.5" rx="2" fill="#ffd166"/><rect x="267.5" y="61" width="15" height="7.5" rx="2" fill="#ffd166"/><rect x="218.0" y="70" width="15" height="7.5" rx="2" fill="#4cc9f0"/><rect x="267.5" y="70" width="15" height="7.5" rx="2" fill="#4cc9f0"/><circle cx="252" cy="92" r="4.500" fill="#ffd166"/><path d="M240 104l9-9" stroke="#ffd16688" stroke-width="2"/><rect x="232" y="112" width="34" height="6" rx="3" fill="#fff6ec"/></svg></span><b>Mattoni</b><small id="st-mattoni"></small></a>
  </nav>
 </main>
 
@@ -242,6 +257,22 @@ dialog .b.main{background:var(--sun)}
  <div class="bar"><button class="b" data-home>Menu</button><h2>Capitan Elica<small id="v-info"></small></h2><button class="b" data-rules="elica" aria-label="Regole">?</button><button class="b" id="v-new">Livelli</button></div>
  <div class="area"><canvas id="stage"></canvas></div>
  <div id="v-ctl"><div id="v-pad"><button aria-label="Sinistra"><svg viewBox="0 0 20 20"><path d="M13 3L5 10l8 7z"/></svg></button><button aria-label="Destra"><svg viewBox="0 0 20 20"><path d="M7 3l8 7-8 7z"/></svg></button></div><button id="v-jump">Salta</button></div>
+</section>
+
+<section class="game" id="g-incastro" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Incastro<small id="incastro-info"></small></h2><button class="b" data-rules="incastro" aria-label="Regole">?</button><button class="b" id="incastro-new">Nuova</button></div>
+ <div class="area"><canvas class="arc" id="i-cv"></canvas></div>
+ <div id="i-ctl"><button data-a="l" aria-label="Sinistra"><svg viewBox="0 0 20 20"><path d="M13 3L5 10l8 7z"/></svg></button><button data-a="r" aria-label="Destra"><svg viewBox="0 0 20 20"><path d="M7 3l8 7-8 7z"/></svg></button><button data-a="d" aria-label="Giù"><svg viewBox="0 0 20 20"><path d="M3 7l7 8 7-8z"/></svg></button><button data-a="f" aria-label="Fai cadere"><svg viewBox="0 0 20 20"><path d="M3 3l7 7 7-7zM3 10l7 7 7-7z"/></svg></button><button data-a="t" aria-label="Ruota"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 7 7h-2.500A4.500 4.500 0 1 1 10 5.500V8l5-4-5-4z"/></svg></button></div>
+</section>
+
+<section class="game" id="g-serpente" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Serpente<small id="serpente-info"></small></h2><button class="b" data-rules="serpente" aria-label="Regole">?</button><button class="b" id="serpente-new">Nuova</button></div>
+ <div class="area"><canvas class="arc" id="n-cv"></canvas></div>
+</section>
+
+<section class="game" id="g-mattoni" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Spacca mattoni<small id="mattoni-info"></small></h2><button class="b" data-rules="mattoni" aria-label="Regole">?</button><button class="b" id="mattoni-new">Nuova</button></div>
+ <div class="area"><canvas class="arc" id="x-cv"></canvas></div>
 </section>
 
 <section class="game" id="g2048" hidden>
@@ -291,12 +322,19 @@ const RULES = {
   sudoku: ['Come si gioca a Sudoku', '<p>Riempi la griglia in modo che ogni riga, ogni colonna e ogni riquadro 3×3 contenga i numeri da 1 a 9, senza ripetizioni.</p><p>Tocca una casella e poi un numero. Con <b>Note</b> segni i candidati in piccolo. Le ripetizioni diventano rosse. <b>Aiuto</b> riempie la casella scelta con il numero giusto.</p><p>Ogni schema ha una sola soluzione.</p>'],
   solitario: ['Come si gioca a Solitario', '<p>Porta tutte le carte nelle quattro basi in alto a destra, per seme, dall’asso al re.</p><p>Nelle colonne le carte si appoggiano in ordine decrescente, alternando rosso e nero. In una colonna vuota va solo un re.</p><p><b>Tocca</b> una carta per mandarla nel posto migliore, oppure <b>trascinala</b>. Tocca il mazzo per girare. Non tutte le partite si possono vincere.</p>'],
   forza4: ['Come si gioca a Forza 4', '<p>A turno si fa cadere una pedina in una colonna. Vince chi ne allinea quattro in orizzontale, verticale o diagonale.</p><p>Contro il computer scegli tra tre livelli. In due, passatevi il telefono a ogni turno. Chi comincia si alterna a ogni rivincita.</p>'],
-  elica: ['Come si gioca a Capitan Elica', '<p>Corri fino al biplano rosso. A sinistra i comandi per muoverti, a destra il salto: tenendolo premuto si salta più in alto.</p><p>Salta <b>sopra</b> scarabei e vespe per eliminarli, evita le spine e non cadere nel vuoto. Colpisci da sotto i <b>blocchi gialli</b>: danno monete oppure l’elica.</p><p>Con l’<b>elica</b> puoi saltare una seconda volta in aria, e il primo colpo ti toglie quella al posto di un cuore. Le bandiere rosse segnano il punto da cui riparti.</p><p>I suoni si tolgono dal pulsante Livelli. Sul computer: frecce e barra spaziatrice.</p>'],
+  elica: ['Come si gioca a Capitan Elica', '<p>Corri fino al biplano rosso. A sinistra i comandi per muoverti, a destra il salto: tenendolo premuto si salta più in alto.</p><p>Salta <b>sopra</b> scarabei e vespe per eliminarli, evita le spine e non cadere nel vuoto. Colpisci da sotto i <b>blocchi gialli</b>: danno monete oppure l’elica.</p><p>Con l’<b>elica</b> puoi saltare una seconda volta in aria, e il primo colpo ti toglie quella al posto di un cuore. Le bandiere rosse segnano il punto da cui riparti.</p><p>Sul computer: frecce e barra spaziatrice.</p>'],
+  incastro: ['Come si gioca a Incastro', '<p>Incastra i pezzi che cadono per completare righe intere, che spariscono. Quattro righe insieme valgono di più. Ogni dieci righe la velocità aumenta.</p><p>Usa i pulsanti, oppure il dito sul campo: <b>trascina</b> per spostare, <b>tocca</b> per ruotare, <b>scatta verso il basso</b> per far cadere il pezzo. Sul computer: frecce e barra spaziatrice.</p>'],
+  serpente: ['Come si gioca a Serpente', '<p>Scorri con il dito per cambiare direzione e mangia le mele. A ogni mela il serpente si allunga e accelera.</p><p>Perdi se tocchi il tuo corpo. Da <b>Nuova</b> scegli se anche le pareti fanno perdere o se si rientra dall’altro lato.</p>'],
+  mattoni: ['Come si gioca a Spacca mattoni', '<p>Trascina il dito in qualsiasi punto del campo per muovere la barra. Quando sollevi il dito la pallina parte.</p><p>I mattoni grigi richiedono più colpi. Raccogli le capsule: verde allarga la barra, azzurra aggiunge palline, rossa regala una vita. Il punto della barra in cui colpisci decide l’angolo.</p>'],
   2048: ['Come si gioca a 2048', '<p>Scorri con il dito in una direzione: tutte le tessere scivolano da quella parte. Due tessere uguali che si toccano si sommano.</p><p>A ogni mossa compare una nuova tessera. L’obiettivo è arrivare a 2048, poi puoi continuare. Sul computer usa le frecce.</p>'],
   mine: ['Come si gioca a Campo minato', '<p>Scopri tutte le caselle senza mine. Ogni numero dice quante mine ci sono nelle otto caselle intorno.</p><p><b>Tocca</b> per scoprire, <b>tieni premuto</b> per mettere una bandierina, oppure passa a Bandierina con il pulsante in basso. Toccando un numero che ha già tutte le sue bandierine si aprono i vicini.</p><p>Il primo tocco è sempre sicuro.</p>'],
   dama: ['Come si gioca a Dama italiana', '<p>Tocca un pezzo e poi la casella di arrivo. Le pedine muovono in diagonale solo in avanti; arrivate in fondo diventano dame, che si spostano di una casella anche all’indietro.</p><p>La presa è <b>obbligatoria</b> e la pedina non può mangiare la dama. Fra più prese bisogna scegliere quella che mangia più pezzi; a parità, si mangia con la dama, poi dove si prendono più dame, poi dove la dama si incontra prima.</p><p>Perde chi resta senza pezzi o senza mosse. È patta dopo 40 mosse a testa senza prese né mosse di pedina.</p>']
 };
-document.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => ask(...RULES[b.dataset.rules], [['Ho capito', null, 1]]));
+document.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => {
+  const k = b.dataset.rules, o = [['Ho capito', null, 1]];
+  if (['elica', 'incastro', 'serpente', 'mattoni'].includes(k)) o.push([store.get('muto') ? 'Attiva i suoni' : 'Togli i suoni', () => store.set('muto', !store.get('muto'))]);
+  ask(...RULES[k], o);
+});
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => location.hash = '');
 
 /* ---------- Sudoku ---------- */
@@ -1202,9 +1240,220 @@ const V = {
   }
 };
 
+/* ---------- Base comune degli arcade ---------- */
+// Un gioco fornisce fresh() (nuovo stato), step(dt) e paint(g, W, H). Lo stato si salva all'uscita
+// e alla riapertura la partita resta in pausa finché non si tocca lo schermo.
+function arcade(key, cv, G){
+  let raf = 0;
+  return Object.assign({
+    s: null, pause: true,
+    record(v){ const r = store.get(key + '-record') || 0; if (v > r) store.set(key + '-record', v); return Math.max(r, v); },
+    save(){ if (this.s) store.set(key, this.s); },
+    start(){ this.s = this.fresh(); this.pause = true; this.save(); this.loop(); },
+    open(){ if (!this.s || this.s.end) this.s = this.fresh(); this.pause = true; this.loop(); },
+    wake(){ V.wake(); if (this.pause && !this.s.end){ this.pause = false; return true; } return false; },
+    over(title, text){ this.s.end = true; this.save(); const s = this.s; setTimeout(() => { if (view === key && this.s === s) ask(title, text, [['Rigioca', () => this.start(), 1], ['Chiudi']]); }, 450); },
+    loop(){
+      cancelAnimationFrame(raf); let last = 0;
+      const f = now => {
+        if (view !== key){ this.pause = true; return this.save(); }
+        raf = requestAnimationFrame(f);
+        const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now;
+        if ($('dlg').open || document.hidden) this.pause = true;
+        if (!this.pause && !this.s.end) this.step(dt);
+        this.show();
+      };
+      raf = requestAnimationFrame(f);
+    },
+    show(){
+      const c = $(cv), W = c.clientWidth, H = c.clientHeight, q = Math.min(devicePixelRatio || 1, 2.5), g = c.getContext('2d'); if (!W || !H) return;
+      if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)){ c.width = Math.round(W * q); c.height = Math.round(H * q); }
+      g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); this.paint(g, W, H);
+      const i = $(key + '-info'), t = this.info(); if (i.textContent !== t) i.textContent = t;
+      if (this.pause && !this.s.end){ g.fillStyle = '#083641'; g.beginPath(); g.roundRect(W / 2 - 105, H / 2 - 26, 210, 52, 14); g.fill(); g.fillStyle = '#ffd166'; g.font = '700 18px "Avenir Next",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.s.go ? 'Tocca per riprendere' : 'Tocca per iniziare', W / 2, H / 2 + 1); }
+    }
+  }, G);
+}
+
+/* ---------- Incastro ---------- */
+const PZ = ['0000111100000000', '1111', '010111000', '011110000', '110011000', '100111000', '001111000'].map(s => { const n = Math.sqrt(s.length); return [...Array(n)].map((_, y) => [...Array(n)].map((_, x) => +s[y * n + x])); });
+const PC = ['#4cc9f0', '#ffd166', '#c77dff', '#5cc24a', '#f2705b', '#4a7bd8', '#ff9f43'];
+const I = arcade('incastro', 'i-cv', {
+  fresh(){ const s = { b: Array(200).fill(0), bag: [], pts: 0, lines: 0, f: 0, lock: 0, go: false, end: false }; this.s = s; this.next(); return s; },
+  next(){
+    const s = this.s; while (s.bag.length < 4) s.bag.push(...shuffle([0,1,2,3,4,5,6]));
+    const k = s.bag.shift(), m = PZ[k]; s.p = { k, m, x: Math.floor((10 - m.length) / 2), y: k === 0 ? -1 : 0 }; s.f = s.lock = 0;
+    if (!this.ok(m, s.p.x, s.p.y)){ V.play('hurt'); this.over('Pila troppo alta', `<p>Punti: ${s.pts}. Righe: ${s.lines}. Record: ${this.record(s.pts)}.</p>`); }
+  },
+  ok(m, x, y){ return m.every((r, j) => r.every((v, i) => !v || (x + i >= 0 && x + i < 10 && y + j < 20 && (y + j < 0 || !this.s.b[(y + j) * 10 + x + i])))); },
+  shift(d){ const p = this.s.p; if (this.ok(p.m, p.x + d, p.y)){ p.x += d; this.s.lock = 0; } },
+  turn(){
+    const p = this.s.p, n = p.m.length, m = p.m.map((r, y) => r.map((_, x) => p.m[n - 1 - x][y]));
+    for (const [x, y] of [[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[-2,0],[2,0]]) if (this.ok(m, p.x + x, p.y + y)){ p.m = m; p.x += x; p.y += y; this.s.lock = 0; return; }
+  },
+  down(){ const p = this.s.p; if (!this.ok(p.m, p.x, p.y + 1)) return false; p.y++; this.s.f = 0; return true; },
+  drop(){ let n = 0; while (this.down()) n++; this.s.pts += n * 2; this.fix(); },
+  fix(){
+    const s = this.s, p = s.p;
+    p.m.forEach((r, j) => r.forEach((v, i) => { if (v && p.y + j >= 0) s.b[(p.y + j) * 10 + p.x + i] = p.k + 1; }));
+    const rows = [...Array(20).keys()].map(y => s.b.slice(y * 10, y * 10 + 10)).filter(r => r.some(v => !v)), n = 20 - rows.length;
+    if (n){ s.b = [...Array(n * 10).fill(0), ...rows.flat()]; s.pts += [0, 100, 300, 500, 800][n] * this.lv(); s.lines += n; V.play(n === 4 ? 'pow' : 'coin'); } else V.play('jump');
+    this.record(s.pts); this.next();
+  },
+  lv(){ return 1 + Math.floor(this.s.lines / 10); },
+  step(dt){
+    const s = this.s; s.go = true; s.f += dt;
+    if (this.ok(s.p.m, s.p.x, s.p.y + 1)){ s.lock = 0; if (s.f >= Math.max(.06, .8 * .84 ** (this.lv() - 1))) this.down(); }
+    else if ((s.lock += dt) > .5) this.fix();
+  },
+  info(){ return `punti ${this.s.pts}, livello ${this.lv()}`; },
+  paint(g, W, H){
+    const s = this.s, z = Math.floor(Math.min(H / 20, W / 13.4)), x0 = Math.floor((W - z * 13.4) / 2), y0 = Math.floor((H - z * 20) / 2); this.z = z;
+    g.fillStyle = '#083641'; g.beginPath(); g.roundRect(x0 - 3, y0 - 3, z * 10 + 6, z * 20 + 6, 6); g.fill();
+    g.fillStyle = '#0f4250'; for (let y = 0; y < 20; y++) for (let x = y % 2; x < 10; x += 2) g.fillRect(x0 + x * z, y0 + y * z, z, z);
+    const sq = (x, y, c, a = 1, q = z) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.roundRect(x + 1, y + 1, q - 2, q - 2, q * .18); g.fill(); g.fillStyle = '#ffffff55'; g.fillRect(x + q * .16, y + q * .12, q * .68, q * .12); g.fillStyle = '#0002'; g.fillRect(x + q * .1, y + q * .78, q * .8, q * .12); g.globalAlpha = 1; };
+    s.b.forEach((v, i) => { if (v) sq(x0 + i % 10 * z, y0 + (i / 10 | 0) * z, PC[v - 1]); });
+    const p = s.p; let gy = p.y; while (this.ok(p.m, p.x, gy + 1)) gy++;
+    for (const [y, a] of [[gy, .28], [p.y, 1]]) p.m.forEach((r, j) => r.forEach((v, i) => { if (v && y + j >= 0) sq(x0 + (p.x + i) * z, y0 + (y + j) * z, PC[p.k], a); }));
+    const nx = x0 + z * 10.5; g.fillStyle = '#b9d6d8'; g.font = '600 14px "Avenir Next",system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('Poi', nx, y0);
+    s.bag.slice(0, 3).forEach((k, n) => PZ[k].forEach((r, j) => r.forEach((v, i) => { if (v) sq(nx + i * z * .68, y0 + 24 + (n * 3 + j) * z * .68, PC[k], n ? .6 : 1, z * .68); })));
+  },
+  init(){
+    this.s = store.get('incastro'); const c = $('i-cv'); let p = null;
+    const live = () => view === 'incastro' && !this.s.end && !$('dlg').open;
+    c.onpointerdown = e => { if (!live() || this.wake()) return; p = { x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, t: performance.now(), mv: false, k: this.s.p }; try { c.setPointerCapture(e.pointerId); } catch {} };
+    c.onpointermove = e => {
+      if (!p || !live() || this.pause) return; const z = Math.max(18, this.z);
+      if (this.s.p !== p.k){ p = null; return; }
+      while (Math.abs(e.clientX - p.ax) > z){ const d = Math.sign(e.clientX - p.ax); this.shift(d); p.ax += d * z; p.mv = true; }
+      while (e.clientY - p.ay > z){ this.down(); p.ay += z; p.mv = true; }
+    };
+    c.onpointerup = e => {
+      const q = p; p = null; if (!q || !live() || this.pause || this.s.p !== q.k) return;
+      const dx = Math.abs(e.clientX - q.x), dy = e.clientY - q.y;
+      if (dy > 50 && dy > dx * 1.5 && performance.now() - q.t < 250) this.drop(); else if (!q.mv && dx < 12 && Math.abs(dy) < 12) this.turn();
+    };
+    c.onpointercancel = () => p = null;
+    const act = { l: () => this.shift(-1), r: () => this.shift(1), d: () => this.down(), t: () => this.turn(), f: () => this.drop() };
+    document.querySelectorAll('#i-ctl button').forEach(b => {
+      let t = 0; const a = b.dataset.a, stop = () => clearTimeout(t);
+      b.onpointerdown = e => { e.preventDefault(); stop(); if (!live() || this.wake()) return; act[a](); if ('lrd'.includes(a)){ const rep = () => { if (live() && !this.pause) act[a](); t = setTimeout(rep, 55); }; t = setTimeout(rep, 220); } };
+      b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+    });
+    addEventListener('keydown', e => { const a = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 't', ' ': 'f' }[e.key]; if (!a || !live()) return; e.preventDefault(); if (!this.wake()) act[a](); });
+    $('incastro-new').onclick = () => ask('Nuova partita a Incastro', `<p>Record: ${this.record(0)}.</p>`, [['Ricomincia', () => this.start(), 1], ['Chiudi']]);
+  }
+});
+
+/* ---------- Serpente ---------- */
+const N = arcade('serpente', 'n-cv', {
+  fresh(){
+    const a = $('n-cv'), land = a.clientWidth > a.clientHeight, w = land ? 24 : 15, h = land ? 12 : 20, y = h >> 1;
+    this.s = { w, h, b: [[5, y], [4, y], [3, y]], d: [1, 0], q: [], t: 0, pts: 0, go: false, end: false, wall: store.get('serpente-pareti') !== false }; this.feed(); return this.s;
+  },
+  feed(){ const s = this.s, free = []; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (!s.b.some(c => c[0] === x && c[1] === y)) free.push([x, y]); s.f = free[rnd(free.length)]; },
+  head(d){ const s = this.s, l = s.q[s.q.length - 1] || s.d; if (s.q.length < 2 && l[0] !== d[0] && l[1] !== d[1]) s.q.push(d); },
+  tick(){
+    const s = this.s; if (s.q.length) s.d = s.q.shift();
+    let x = s.b[0][0] + s.d[0], y = s.b[0][1] + s.d[1];
+    if (!s.wall){ x = (x + s.w) % s.w; y = (y + s.h) % s.h; }
+    const eat = s.f && x === s.f[0] && y === s.f[1], body = eat ? s.b : s.b.slice(0, -1);
+    if (x < 0 || y < 0 || x >= s.w || y >= s.h || body.some(c => c[0] === x && c[1] === y)){ V.play('hurt'); return this.over('Serpente annodato', `<p>Mele: ${s.pts}. Record: ${this.record(s.pts)}.</p>`); }
+    s.b = [[x, y], ...body];
+    if (eat){ s.pts++; this.record(s.pts); V.play('coin'); if (s.b.length === s.w * s.h){ s.f = null; return this.over('Campo riempito', `<p>Partita perfetta: ${s.pts} mele.</p>`); } this.feed(); }
+  },
+  step(dt){ const s = this.s; s.go = true; s.t += dt; const v = Math.max(.075, .19 - s.pts * .003); if (s.t >= v){ s.t = 0; this.tick(); } },
+  info(){ return `mele ${this.s.pts}, record ${this.record(this.s.pts)}`; },
+  paint(g, W, H){
+    const s = this.s, z = Math.floor(Math.min(W / s.w, H / s.h)), x0 = Math.floor((W - z * s.w) / 2), y0 = Math.floor((H - z * s.h) / 2);
+    g.fillStyle = '#7cc96b'; g.beginPath(); g.roundRect(x0, y0, z * s.w, z * s.h, 10); g.fill();
+    g.fillStyle = '#6fbd5f'; for (let y = 0; y < s.h; y++) for (let x = y % 2; x < s.w; x += 2) g.fillRect(x0 + x * z, y0 + y * z, z, z);
+    if (s.wall){ g.strokeStyle = '#8a3b1e'; g.lineWidth = 4; g.beginPath(); g.roundRect(x0, y0, z * s.w, z * s.h, 10); g.stroke(); }
+    const C = c => [x0 + (c[0] + .5) * z, y0 + (c[1] + .5) * z], dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    if (s.f){ const [x, y] = C(s.f); dot(x - z * .13, y + z * .06, z * .29, '#d62839'); dot(x + z * .13, y + z * .06, z * .29, '#d62839'); dot(x - z * .18, y - z * .04, z * .08, '#ffffffaa'); g.strokeStyle = '#5b3a1e'; g.lineWidth = z * .08; g.beginPath(); g.moveTo(x, y - z * .12); g.lineTo(x + z * .07, y - z * .4); g.stroke(); }
+    g.lineCap = g.lineJoin = 'round';
+    for (const [c, k] of [['#3a1452', .84], ['#7b2cbf', .66]]){ g.strokeStyle = c; g.lineWidth = z * k; g.beginPath(); s.b.forEach((b, i) => { const p = s.b[i - 1], [x, y] = C(b); if (!p || Math.abs(p[0] - b[0]) + Math.abs(p[1] - b[1]) > 1){ g.moveTo(x, y); g.lineTo(x, y + .01); } else g.lineTo(x, y); }); g.stroke(); }
+    s.b.forEach((b, i) => { if (i % 2) { const [x, y] = C(b); dot(x, y, z * .13, '#ffd166'); } });
+    const [x, y] = C(s.b[0]), d = s.q[0] || s.d; dot(x, y, z * .46, '#7b2cbf'); for (const k of [-1, 1]){ const ex = x + d[0] * z * .14 - d[1] * z * .2 * k, ey = y + d[1] * z * .14 + d[0] * z * .2 * k; dot(ex, ey, z * .15, '#fff'); dot(ex + d[0] * z * .05, ey + d[1] * z * .05, z * .075, '#111'); }
+  },
+  init(){
+    this.s = store.get('serpente'); const c = $('n-cv'); let p = null;
+    c.onpointerdown = e => { if ($('dlg').open) return; this.wake(); p = [e.clientX, e.clientY]; try { c.setPointerCapture(e.pointerId); } catch {} };
+    c.onpointermove = e => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; p = [e.clientX, e.clientY]; this.head(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); };
+    c.onpointerup = c.onpointercancel = () => p = null;
+    addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (view !== 'serpente' || !d || $('dlg').open) return; e.preventDefault(); this.wake(); this.head(d); });
+    const go = w => () => { store.set('serpente-pareti', w); this.start(); };
+    $('serpente-new').onclick = () => ask('Nuovo Serpente', '<p>Cosa succede ai bordi del campo?</p>', [['Bordi liberi: rientra dall’altro lato', go(false)], ['Con le pareti: se le tocchi perdi', go(true)], ['Chiudi']]);
+  }
+});
+
+/* ---------- Spacca mattoni ---------- */
+// Campo logico 100 × 130. Mattoni: 10 per riga; la cifra indica i colpi necessari.
+const BR = [
+  ['1111111111', '1111111111', '1111111111', '1111111111'],
+  ['2.2.2.2.2.', '.1.1.1.1.1', '1.1.1.1.1.', '.1.1.1.1.1', '1.1.1.1.1.'],
+  ['....22....', '...1111...', '..112211..', '.11122111.', '..112211..', '...1111...', '....22....'],
+  ['1111111111', '2........2', '2.111111.2', '2.1....1.2', '2.111111.2', '2........2', '1111111111'],
+  ['3.1.33.1.3', '3.1.11.1.3', '3.1.11.1.3', '3.1.11.1.3', '2222..2222', '1111..1111'],
+  ['.33....33.', '3223..3223', '3222332223', '.32222223.', '..322223..', '...3223...', '....33....']
+];
+const X = arcade('mattoni', 'x-cv', {
+  fresh(lv = 0, pts = 0, life = 3){ return { lv, pts, life, br: BR[lv % BR.length].flatMap((r, y) => [...r].flatMap((c, x) => c === '.' ? [] : [[x * 9.6 + 2, 10 + y * 5.6, +c, y]])), x: 50, w: 20, wide: 0, balls: [], up: [], go: false, end: false }; },
+  speed(){ return 62 + Math.min(this.s.lv, 8) * 5; },
+  launch(){ const s = this.s; if (!s.balls.length){ const a = (Math.random() - .5) * .8; s.balls = [[s.x, 119, Math.sin(a) * this.speed(), -Math.cos(a) * this.speed()]]; V.play('jump'); } },
+  step(dt){ this.s.go = true; const n = Math.ceil(dt * 240); for (let i = 0; i < n && !this.s.end; i++) this.tick(dt / n); },
+  tick(dt){
+    const s = this.s, R = 1.7;
+    if (s.wide > 0) s.wide -= dt; s.w = s.wide > 0 ? 31 : 20; s.x = Math.max(s.w / 2, Math.min(100 - s.w / 2, s.x));
+    for (const b of s.balls){
+      b[0] += b[2] * dt; b[1] += b[3] * dt;
+      if (b[0] < R){ b[0] = R; b[2] = Math.abs(b[2]); } if (b[0] > 100 - R){ b[0] = 100 - R; b[2] = -Math.abs(b[2]); } if (b[1] < R){ b[1] = R; b[3] = Math.abs(b[3]); }
+      if (b[3] > 0 && b[1] > 121 - R && b[1] < 125 && Math.abs(b[0] - s.x) < s.w / 2 + R){ const a = Math.max(-1, Math.min(1, (b[0] - s.x) / (s.w / 2))) * 1.05, v = this.speed(); b[2] = Math.sin(a) * v; b[3] = -Math.cos(a) * v; V.play('jump'); }
+      for (let i = 0; i < s.br.length; i++){
+        const k = s.br[i], nx = Math.max(k[0], Math.min(k[0] + 9.6, b[0])), ny = Math.max(k[1], Math.min(k[1] + 5, b[1])), dx = b[0] - nx, dy = b[1] - ny;
+        if (dx * dx + dy * dy > R * R) continue;
+        const ox = 4.8 + R - Math.abs(b[0] - k[0] - 4.8), oy = 2.5 + R - Math.abs(b[1] - k[1] - 2.5);
+        if (ox < oy) b[2] = Math.abs(b[2]) * Math.sign(b[0] - k[0] - 4.8 || 1); else b[3] = Math.abs(b[3]) * Math.sign(b[1] - k[1] - 2.5 || 1);
+        s.pts += 10; if (--k[2] <= 0){ s.br.splice(i, 1); if (Math.random() < .14) s.up.push([k[0] + 4.8, k[1], rnd(8) ? rnd(2) : 2]); } V.play('coin'); break;
+      }
+      // evita rimbalzi quasi orizzontali senza fine
+      const v = Math.hypot(b[2], b[3]); if (Math.abs(b[3]) < v * .18){ b[3] = (b[3] < 0 ? -1 : 1) * v * .25; b[2] = Math.sign(b[2] || 1) * v * .968; }
+    }
+    const had = s.balls.length; s.balls = s.balls.filter(b => b[1] < 134);
+    s.up = s.up.filter(u => { u[1] += 32 * dt; if (u[1] > 119 && u[1] < 125 && Math.abs(u[0] - s.x) < s.w / 2 + 3){ V.play('pow'); if (u[2] === 0) s.wide = 14; else if (u[2] === 2) s.life = Math.min(5, s.life + 1); else if (s.balls.length && s.balls.length < 6){ const b = s.balls[0]; s.balls.push([b[0], b[1], -b[2] || 20, b[3]], [b[0], b[1], b[2] * .5, -Math.abs(b[3])]); } return false; } return u[1] < 134; });
+    if (!s.br.length){ V.play('win'); this.record(s.pts); this.s = this.fresh(s.lv + 1, s.pts + 200, s.life); this.pause = true; this.save(); toast(`Muro abbattuto: livello ${this.s.lv + 1}`); return; }
+    if (had && !s.balls.length){ V.play('hurt'); s.life--; s.up = []; s.wide = 0; if (s.life <= 0) this.over('Palline finite', `<p>Punti: ${s.pts}. Livello: ${s.lv + 1}. Record: ${this.record(s.pts)}.</p>`); }
+  },
+  info(){ return `punti ${this.s.pts}, livello ${this.s.lv + 1}`; },
+  paint(g, W, H){
+    const s = this.s, z = Math.min(W / 100, H / 130), x0 = (W - z * 100) / 2, y0 = (H - z * 130) / 2; this.z = z; this.x0 = x0;
+    g.save(); g.beginPath(); g.roundRect(x0, y0, z * 100, z * 130, 12); g.clip(); g.translate(x0, y0); g.scale(z, z);
+    const bg = g.createLinearGradient(0, 0, 0, 130); bg.addColorStop(0, '#1b1440'); bg.addColorStop(1, '#6a3a86'); g.fillStyle = bg; g.fillRect(0, 0, 100, 130);
+    g.fillStyle = '#ffffff66'; for (let i = 0; i < 26; i++) g.fillRect(i * 37.7 % 100, i * 23.3 % 112, .5, .5);
+    const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, C = ['#f2705b', '#ff9f43', '#ffd166', '#5cc24a', '#4cc9f0', '#4a7bd8', '#c77dff'];
+    for (const [x, y, k, r] of s.br){ rr(x + .3, y + .3, 9, 4.7, 1, k > 1 ? (k > 2 ? '#5f6b7a' : '#a9b4c2') : C[r % 7]); g.fillStyle = '#ffffff55'; g.fillRect(x + 1.2, y + 1, 7.2, .7); }
+    for (const [x, y, t] of s.up){ rr(x - 3.5, y - 2, 7, 4, 2, ['#5cc24a', '#4cc9f0', '#e63946'][t]); g.fillStyle = '#fff'; g.beginPath(); if (t === 0){ g.moveTo(x - 2.4, y); g.lineTo(x - 1, y - 1.1); g.lineTo(x - 1, y + 1.1); g.moveTo(x + 2.4, y); g.lineTo(x + 1, y - 1.1); g.lineTo(x + 1, y + 1.1); g.rect(x - 1.1, y - .3, 2.2, .6); } else if (t === 1) for (const d of [-1.7, 0, 1.7]){ g.moveTo(x + d + .7, y); g.arc(x + d, y, .7, 0, 7); } else { g.rect(x - .4, y - 1.3, .8, 2.6); g.rect(x - 1.3, y - .4, 2.6, .8); } g.fill(); }
+    rr(s.x - s.w / 2, 121, s.w, 3.4, 1.7, '#fff6ec'); rr(s.x - s.w / 2, 121, 3.4, 3.4, 1.7, '#f2705b'); rr(s.x + s.w / 2 - 3.4, 121, 3.4, 3.4, 1.7, '#f2705b');
+    g.fillStyle = '#ffd166'; for (const [x, y] of s.balls.length ? s.balls : s.end ? [] : [[s.x, 119.2]]){ g.beginPath(); g.arc(x, y, 1.7, 0, 7); g.fill(); }
+    for (let i = 0; i < s.life; i++){ g.beginPath(); g.arc(4 + i * 4.6, 4.5, 1.5, 0, 7); g.fill(); }
+    if (!this.pause && !s.balls.length && !s.end){ g.fillStyle = '#fff6ec'; g.font = '600 5px "Avenir Next",system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Solleva il dito per lanciare', 50, 100); }
+    g.restore();
+  },
+  init(){
+    this.s = store.get('mattoni'); const c = $('x-cv'), live = () => view === 'mattoni' && !this.s.end && !$('dlg').open; let p = null;
+    c.onpointerdown = e => { if (!live()) return; p = e.clientX; this.woke = this.wake(); try { c.setPointerCapture(e.pointerId); } catch {} };
+    c.onpointermove = e => { if (p === null || this.pause) return; this.s.x = Math.max(this.s.w / 2, Math.min(100 - this.s.w / 2, this.s.x + (e.clientX - p) / this.z * 1.25)); p = e.clientX; };
+    c.onpointerup = () => { if (p !== null && live() && !this.pause) this.launch(); p = null; }; c.onpointercancel = () => p = null;
+    const held = {}; addEventListener('keydown', e => { if (!live() || !['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) return; e.preventDefault(); this.wake(); if (e.key === ' ') this.launch(); else held[e.key] = 1; });
+    addEventListener('keyup', e => delete held[e.key]);
+    setInterval(() => { if (live() && !this.pause) this.s.x += ((held.ArrowRight || 0) - (held.ArrowLeft || 0)) * 1.6; }, 16);
+    $('mattoni-new').onclick = () => ask('Nuova partita a Spacca mattoni', `<p>Record: ${this.record(0)}.</p>`, [['Ricomincia', () => this.start(), 1], ['Chiudi']]);
+  }
+});
+
 /* ---------- Navigazione e uso offline ---------- */
 let view = '';
-const GAMES = { sudoku: [S, 'sudoku'], solitario: [K, 'solitario'], forza4: [F, 'c4'], 2048: [T, 'g2048'], mine: [M, 'mine'], dama: [D, 'dama'], elica: [V, 'fuga'] };
+const GAMES = { sudoku: [S, 'sudoku'], solitario: [K, 'solitario'], forza4: [F, 'c4'], 2048: [T, 'g2048'], mine: [M, 'mine'], dama: [D, 'dama'], elica: [V, 'fuga'], incastro: [I, 'g-incastro'], serpente: [N, 'g-serpente'], mattoni: [X, 'g-mattoni'] };
 function route(){
   const h = location.hash.slice(1); view = GAMES[h] ? h : '';
   if ($('dlg').open) $('dlg').close();
@@ -1216,6 +1465,7 @@ function route(){
   $('st-solitario').textContent = live(K.s, s => s.done ? 'Vinto' : `In corso, ${s.m} mosse`);
   V.cover();
   $('st-elica').textContent = `Platform, ${Object.keys(V.best()).length} livelli su ${WORLDS.length}`;
+  for (const [k, G] of [['incastro', I], ['serpente', N], ['mattoni', X]]) $('st-' + k).textContent = G.record(0) ? 'Record ' + G.record(0) : 'Nuova partita';
   $('st-2048').textContent = live(T.s, s => `${s.sc} punti`);
   $('st-mine').textContent = live(M.s, s => s.end === 1 ? 'Ripulito' : s.end ? 'Nuova partita' : 'In corso, ' + clock(s.t));
   $('st-dama').textContent = live(D.s, s => `${s.sc[0]} a ${s.sc[1]}`);
@@ -1224,7 +1474,7 @@ function route(){
 for (const k in GAMES) GAMES[k][0].init();
 addEventListener('hashchange', route); route();
 addEventListener('resize', () => { if (!view) V.cover(); });
-addEventListener('pagehide', () => { if (S.s) S.save(); if (M.s) M.save(); });
+addEventListener('pagehide', () => { if (S.s) S.save(); if (M.s) M.save(); for (const G of [I, N, X]) G.save(); });
 
 const off = $('offline');
 if (location.protocol === 'file:') off.innerHTML = '<b>Pronto per il volo.</b> Questo file funziona da solo, senza connessione.';
