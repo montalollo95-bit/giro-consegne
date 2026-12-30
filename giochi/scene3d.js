@@ -64,6 +64,8 @@ const R3 = {
     for (let i = 0; i < u.count; i++){ const a = Math.abs(n.getX(i)) > .5 ? [d, h] : Math.abs(n.getY(i)) > .5 ? [w, d] : [w, h]; u.setXY(i, u.getX(i) * a[0] * k, u.getY(i) * a[1] * k); }
     return g;
   },
+  // ambiente di luci riflesse per cromature e smalti
+  room(){ return this.memo('stanza', () => { const e = new THREE.Scene(); e.background = new THREE.Color('#2a2350'); for (const [x, y, z, w, h, d, c, k] of [[0, 9, -6, 7, .3, 2.5, '#fff', 7], [0, 9, 6, 7, .3, 2.5, '#ffe2c0', 6], [-9, 4, 0, .3, 5, 5, '#ff5aa8', 3], [9, 4, 0, .3, 5, 5, '#3ac8ff', 3.4], [0, 3, 10, 9, 2, .3, '#ffd9a0', 2]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); e.add(m); } return this.pm.fromScene(e, .02).texture; }); },
   add(p, geo, mat, x = 0, y = 0, z = 0, o = {}){
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.s) Array.isArray(o.s) ? m.scale.set(...o.s) : m.scale.setScalar(o.s);
     m.castShadow = o.cast !== false; m.receiveShadow = o.recv !== false; p.add(m); return m;
