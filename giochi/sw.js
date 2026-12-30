@@ -1,6 +1,6 @@
 // Rende i giochi disponibili senza rete.
 // Se si modifica un file, aumentare il numero di versione.
-const CACHE = 'giochi-v1';
+const CACHE = 'giochi-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
