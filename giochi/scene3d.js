@@ -27,7 +27,7 @@ const R3 = {
     const q = Math.min(devicePixelRatio || 1, 2) * (this.k || 1);
     if (e.parentNode !== host) host.prepend(e);
     if (this.W !== W || this.H !== H || this.q !== q){ this.W = W; this.H = H; this.q = q; r.setPixelRatio(q); r.setSize(W, H, false); }
-    this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); r.render(scene, this.cam);
+    this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); r.toneMapping = scene.flat ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; r.render(scene, this.cam);
   },
   memo(k, f){ if (!this.cache.has(k)){ const v = f(); v.keep = true; this.cache.set(k, v); } return this.cache.get(k); },
   // Trame disegnate a codice: nessuna immagine da scaricare.
@@ -146,5 +146,5 @@ const R3 = {
     if (T.disc) this.add(s, this.sph(1, 32), new THREE.MeshBasicMaterial({ color: T.disc, fog: false, toneMapped: false }), 0, 0, 0, { s: 9, cast: false }).onBeforeRender = function(){}; s.disc = T.disc ? s.children[s.children.length - 1] : null;
     return s;
   },
-  follow(s, W, H, x, y, vh, lift = .16){ const d = vh / 2 / Math.tan(Math.PI / 12), c = this.cam; c.position.set(x, y + d * lift, d); c.lookAt(x, y, 0); this.aim(s, x, y, 0); if (s.disc) s.disc.position.set(x + vh * W / H * 2, y + 34, -190); }
+  follow(s, W, H, x, y, vh, lift = .16){ const d = vh / 2 / Math.tan(Math.PI / 12), c = this.cam; c.fov = 30; c.position.set(x, y + d * lift, d); c.lookAt(x, y, 0); this.aim(s, x, y, 0); if (s.disc) s.disc.position.set(x + vh * W / H * 2, y + 34, -190); }
 };
