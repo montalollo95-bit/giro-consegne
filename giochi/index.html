@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Giochi in volo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d4a57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giochi in volo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--wall:#0d4a57;--deep:#083641;--line:#2b6b78;--ink:#fff6ec;--soft:#b9d6d8;--paper:#fff9f1;--text:#0b3640;--coral:#f2705b;--sun:#ffd166;--plum:#4a1942}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,p{margin:0}
+.b{min-height:44px;padding:0 14px;border-radius:12px;background:var(--deep);font-weight:600;white-space:nowrap}
+.b:active{background:var(--line)}
+.b:disabled{opacity:.4}
+.b[aria-pressed=true],.b.main{background:var(--sun);color:var(--text)}
+
+/* Menu */
+#home{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:clamp(24px,5vh,48px);max-width:860px;margin:auto;padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#home h1{font-size:clamp(36px,9vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+#home header p{color:var(--soft);margin-top:8px}
+.windows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,3vw,32px)}
+.windows a{color:inherit;text-decoration:none;text-align:center;border-radius:24px}
+.frame{display:block;padding:7%;border-radius:46%/32%;background:linear-gradient(160deg,#e9efe9,#9fb9b9);box-shadow:0 10px 24px #04212a88}
+.frame svg{display:block;width:100%;border-radius:44%/30%;box-shadow:inset 0 0 0 2px #083641;background:#f08a6c}
+.windows b{display:block;margin-top:14px;font-size:clamp(17px,4.6vw,22px)}
+.windows small{display:block;font-size:14px;color:var(--soft)}
+#offline{font-size:15px;color:var(--soft);border-top:1px solid var(--line);padding-top:16px}
+#offline b{color:var(--sun)}
+
+/* Schermata di gioco */
+.game{height:100%;display:flex;flex-direction:column;gap:10px;max-width:900px;margin:auto;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:8px}
+.bar h2{flex:1;font-size:19px;line-height:1.15;font-weight:800}
+.bar h2 small{display:block;font-size:14px;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px}
+.tools .b{flex:1;padding:0 4px;font-size:15px}
+.area{flex:1;min-height:0;position:relative}
+
+/* Sudoku */
+#sudoku .area{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;container-type:size}
+#grid{width:min(100cqw,100cqh - 180px,560px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));background:var(--text);border:2px solid var(--text);border-radius:8px;overflow:hidden;gap:1px}
+#grid button{background:var(--paper);color:#c2412d;font-size:clamp(18px,6cqw,30px);line-height:1;display:grid;place-items:center;font-weight:600;touch-action:manipulation}
+#grid button:focus-visible{outline-offset:-3px;outline-color:var(--coral)}
+#grid .fix{color:var(--text);font-weight:700}
+#grid .r3{border-right:2px solid var(--text)}
+#grid .b3{border-bottom:2px solid var(--text)}
+#grid .peer{background:#dcebea}
+#grid .same{background:#ffe4a3}
+#grid .sel{background:var(--sun)}
+#grid .bad{background:#c2412d;color:#fff}
+#grid .notes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:1px;place-items:center;font-size:clamp(9px,2.6cqw,14px);font-weight:600;color:var(--text)}
+#pad{width:min(100%,560px);display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#pad button{background:var(--paper);color:var(--text);border-radius:10px;height:60px;font-size:26px;font-weight:700;line-height:1}
+#pad small{display:block;font-size:13px;font-weight:500;margin-top:5px;opacity:.75}
+#pad button:disabled{opacity:.25}
+#sudoku .tools{width:min(100%,560px)}
+
+/* Solitario */
+#cards{touch-action:none;overflow:hidden}
+.slot{position:absolute;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center}
+.slot svg{width:50%;fill:var(--line)}
+.card{position:absolute;left:0;top:0;border-radius:7px;transition:transform .18s ease-out;background:repeating-linear-gradient(45deg,#f2705b 0 5px,#e2604b 5px 10px);border:3px solid var(--paper);box-shadow:0 0 0 1px #08364155;cursor:pointer}
+.card>*{display:none}
+.card.up{background:var(--paper);color:var(--text)}
+.card.up>*{display:block}
+.card.red{fill:#c2331d}.card.red.up{color:#c2331d}.card.black{fill:var(--text)}
+.card b{position:absolute;left:4%;top:0;font-size:var(--fs);line-height:1.05;font-weight:800;letter-spacing:-.06em}
+.card .s{position:absolute;right:3%;top:3%;width:34%}
+.card .l{position:absolute;left:22%;bottom:5%;width:56%}
+.card.drag{transition:none;box-shadow:0 8px 16px #0008}
+.card.hint,.slot.hint{outline:4px solid var(--sun);z-index:60}
+
+/* Forza 4 */
+#c4 .area{display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
+#board{width:min(100cqw,(100cqh - 8px)*7/6,600px);aspect-ratio:7/6;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--coral);border-radius:18px;padding:6px;box-shadow:0 8px 0 #b94936}
+#board button{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));border-radius:10px}
+#board button:hover{background:#ffffff1c}
+#board i{margin:8%;border-radius:50%;background:var(--deep);overflow:hidden;position:relative}
+#board i[class]::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--sun);box-shadow:inset 0 0 0 5px #e5ae34}
+#board i.p2::after{background:var(--plum);box-shadow:inset 0 0 0 5px #7d3a72}
+#board i.new::after{animation:drop .3s cubic-bezier(.5,0,.9,.6)}
+#board i.win{outline:4px solid var(--ink)}
+@keyframes drop{from{transform:translateY(-110%)}}
+#score{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+#score span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;border:2px solid transparent}
+#score .on{border-color:var(--sun)}
+#score span::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--sun)}
+#score span+span::before{background:var(--plum);box-shadow:0 0 0 2px #7d3a72}
+
+/* Finestre di dialogo e avvisi */
+dialog{border:0;border-radius:20px;background:var(--paper);color:var(--text);width:min(92vw,400px);max-height:86vh;overflow:auto;padding:22px}
+dialog::backdrop{background:#04212acc}
+dialog h2{font-size:24px;line-height:1.1;margin-bottom:8px}
+dialog p{margin-bottom:12px}
+dialog .b{display:block;width:100%;margin-top:8px;background:#dcebea;color:var(--text)}
+dialog .b.main{background:var(--sun)}
+#toast{position:fixed;left:50%;bottom:max(84px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);color:var(--text);font-weight:600;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #0006;z-index:99;width:max-content;max-width:90vw;pointer-events:none}
+
+/* Telefono in orizzontale */
+@media(orientation:landscape) and (max-height:560px){
+ #home{gap:14px;padding-top:14px}
+ .windows{width:min(100%,460px);margin:auto}
+ #home h1{font-size:32px}
+ #sudoku .area{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px 16px;flex-flow:column wrap}
+ #grid{width:min(100cqh,50cqw)}
+ #pad{width:44cqw;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #pad button{height:52px}
+ #pad small{margin-top:2px}
+ #sudoku .tools{width:44cqw}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8604f"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+  <symbol id="s0" viewBox="0 0 20 20"><path d="M10 18C3 12 1 9.500 1 6.300 1 3.500 3 2 5.300 2 7.300 2 9 3 10 5c1-2 2.700-3 4.700-3C17 2 19 3.500 19 6.300 19 9.500 17 12 10 18z"/></symbol>
+  <symbol id="s1" viewBox="0 0 20 20"><path d="M10 1c2 3.600 4 6.300 7 9-3 2.700-5 5.400-7 9-2-3.600-4-6.300-7-9 3-2.700 5-5.400 7-9z"/></symbol>
+  <symbol id="s2" viewBox="0 0 20 20"><path d="M10 1a4.300 4.300 0 0 1 3.700 6.500A4.300 4.300 0 1 1 11 14.200c.2 2 .9 3.400 2.500 4.800h-7c1.600-1.400 2.300-2.800 2.500-4.800A4.300 4.300 0 1 1 6.300 7.500 4.300 4.300 0 0 1 10 1z"/></symbol>
+  <symbol id="s3" viewBox="0 0 20 20"><path d="M10 1c2 4 9 6.500 9 11 0 3.900-5.500 5-8 2.200.2 2 .9 3.400 2.500 4.800h-7c1.600-1.400 2.300-2.800 2.500-4.800C6.500 17 1 15.900 1 12c0-4.500 7-7 9-11z"/></symbol>
+  <g id="sky">
+   <rect width="300" height="150" fill="url(#g1)"/>
+   <circle cx="150" cy="66" r="26" fill="#fff0c4"/>
+   <path d="M0 92q22-16 44-3 14-20 40-9 20-14 38 4 24-14 46 2 16-16 42-6 22-14 42 4 24-12 48 2v64H0z" fill="#ffb98a"/>
+   <path d="M0 112q26-16 50-2 24-18 54-2 26-14 48 2 26-18 56-2 24-14 48 0 22-10 44 0v42H0z" fill="#fff0df"/>
+   <path d="M0 132q30-14 62-2 30-12 60 0 30-14 62-2 30-12 58 0 30-10 58 0v22H0z" fill="#fff"/>
+  </g>
+ </defs>
+</svg>
+
+<main id="home">
+ <header><h1>Giochi in volo</h1><p>Tre partite che non hanno bisogno di rete.</p></header>
+ <nav class="windows">
+  <a href="#sudoku"><span class="frame"><svg viewBox="0 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <g transform="rotate(-7 50 78)"><rect x="19" y="50" width="62" height="62" rx="5" fill="#0b3640" opacity=".25" transform="translate(4 5)"/><rect x="19" y="50" width="62" height="62" rx="5" fill="#fff9f1"/><path d="M39.700 50v62M60.300 50v62M19 70.700h62M19 91.300h62" stroke="#0b3640" stroke-width="2"/><g font-size="17" font-weight="800" fill="#0b3640" text-anchor="middle" font-family="sans-serif"><text x="29.500" y="66.500">5</text><text x="70.500" y="66.500">3</text><text x="50" y="87" fill="#c2412d">9</text><text x="29.500" y="108">1</text><text x="70.500" y="108">7</text></g></g></svg></span><b>Sudoku</b><small id="st-sudoku"></small></a>
+  <a href="#solitario"><span class="frame"><svg viewBox="100 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <g stroke="#0b364055"><rect x="125" y="50" width="42" height="60" rx="5" fill="#fff9f1" transform="rotate(-17 146 110)"/><rect x="129" y="48" width="42" height="60" rx="5" fill="#fff9f1"/><rect x="133" y="50" width="42" height="60" rx="5" fill="#fff9f1" transform="rotate(17 154 110)"/></g><g transform="rotate(17 154 110)"><text x="138" y="68" font-size="17" font-weight="800" fill="#c2331d" font-family="sans-serif">A</text><use href="#s0" x="142" y="74" width="26" height="26" fill="#c2331d"/></g></svg></span><b>Solitario</b><small id="st-solitario"></small></a>
+  <a href="#forza4"><span class="frame"><svg viewBox="200 0 100 150" aria-hidden="true"><use href="#sky"/>
+   <rect x="219" y="56" width="66" height="66" rx="8" fill="#8f3425"/><rect x="217" y="51" width="66" height="66" rx="8" fill="#f2705b"/><g fill="#083641"><circle cx="230" cy="64" r="8"/><circle cx="250" cy="64" r="8"/><circle cx="270" cy="84" r="8"/></g><g fill="#ffd166"><circle cx="270" cy="64" r="8"/><circle cx="250" cy="84" r="8"/><circle cx="230" cy="104" r="8"/></g><g fill="#4a1942"><circle cx="230" cy="84" r="8"/><circle cx="250" cy="104" r="8"/><circle cx="270" cy="104" r="8"/></g></svg></span><b>Forza 4</b><small id="st-forza4"></small></a>
+ </nav>
+ <p id="offline"></p>
+</main>
+
+<section class="game" id="sudoku" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Sudoku<small id="s-info"></small></h2><button class="b" data-rules="sudoku" aria-label="Regole">?</button><button class="b" id="s-new">Nuova</button></div>
+ <div class="area">
+  <div id="grid"></div>
+  <div class="tools"><button class="b" id="s-undo">Annulla</button><button class="b" id="s-del">Cancella</button><button class="b" id="s-note" aria-pressed="false">Note</button><button class="b" id="s-hint">Aiuto</button></div>
+  <div id="pad"></div>
+ </div>
+</section>
+
+<section class="game" id="solitario" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Solitario<small id="k-info"></small></h2><button class="b" data-rules="solitario" aria-label="Regole">?</button><button class="b" id="k-new">Nuova</button></div>
+ <div class="area" id="cards"></div>
+ <div class="tools"><button class="b" id="k-undo">Annulla</button><button class="b" id="k-hint">Aiuto</button><button class="b main" id="k-auto" hidden>Completa</button></div>
+</section>
+
+<section class="game" id="c4" hidden>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Forza 4<small id="f-info" aria-live="polite"></small></h2><button class="b" data-rules="forza4" aria-label="Regole">?</button><button class="b" id="f-new">Nuova</button></div>
+ <div id="score"><span id="f-1"></span><span id="f-2"></span></div>
+ <div class="area"><div id="board"></div></div>
+ <div class="tools"><button class="b" id="f-undo">Annulla mossa</button><button class="b main" id="f-again" hidden>Rivincita</button></div>
+</section>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ---------- Comune ---------- */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem('giochi.' + k)); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem('giochi.' + k, JSON.stringify(v)); } catch {} }
+};
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+let toastT;
+function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); }
+
+// options: [etichetta, funzione, principale?]
+function ask(title, text, options){
+  const d = $('dlg');
+  d.innerHTML = `<h2>${title}</h2>${text}` + options.map(o => `<button class="b ${o[2] ? 'main' : ''}">${o[0]}</button>`).join('');
+  d.querySelectorAll('button').forEach((b, i) => b.onclick = () => { d.close(); options[i][1]?.(); });
+  if (!d.open) d.showModal();
+}
+const RULES = {
+  sudoku: ['Come si gioca a Sudoku', '<p>Riempi la griglia in modo che ogni riga, ogni colonna e ogni riquadro 3×3 contenga i numeri da 1 a 9, senza ripetizioni.</p><p>Tocca una casella e poi un numero. Con <b>Note</b> segni i candidati in piccolo. Le ripetizioni diventano rosse. <b>Aiuto</b> riempie la casella scelta con il numero giusto.</p><p>Ogni schema ha una sola soluzione.</p>'],
+  solitario: ['Come si gioca a Solitario', '<p>Porta tutte le carte nelle quattro basi in alto a destra, per seme, dall’asso al re.</p><p>Nelle colonne le carte si appoggiano in ordine decrescente, alternando rosso e nero. In una colonna vuota va solo un re.</p><p><b>Tocca</b> una carta per mandarla nel posto migliore, oppure <b>trascinala</b>. Tocca il mazzo per girare. Non tutte le partite si possono vincere.</p>'],
+  forza4: ['Come si gioca a Forza 4', '<p>A turno si fa cadere una pedina in una colonna. Vince chi ne allinea quattro in orizzontale, verticale o diagonale.</p><p>Contro il computer scegli tra tre livelli. In due, passatevi il telefono a ogni turno. Chi comincia si alterna a ogni rivincita.</p>']
+};
+document.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => ask(...RULES[b.dataset.rules], [['Ho capito', null, 1]]));
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => location.hash = '');
+
+/* ---------- Sudoku ---------- */
+const PEERS = [...Array(81)].map((_, i) => [...Array(81).keys()].filter(j => j !== i &&
+  ((i / 9 | 0) === (j / 9 | 0) || i % 9 === j % 9 || ((i / 27 | 0) === (j / 27 | 0) && (i % 9 / 3 | 0) === (j % 9 / 3 | 0)))));
+
+// Conta le soluzioni fino a `limit`; lascia in g.out la prima trovata.
+function solve(g, limit, random){
+  let count = 0, first = null; g = g.slice();
+  (function go(){
+    let best = -1, opts = null;
+    for (let i = 0; i < 81; i++) if (!g[i]){
+      let used = 0; for (const p of PEERS[i]) used |= 1 << g[p];
+      const o = []; for (let n = 1; n < 10; n++) if (!(used >> n & 1)) o.push(n);
+      if (!opts || o.length < opts.length){ best = i; opts = o; if (o.length < 2) break; }
+    }
+    if (best < 0){ count++; first ||= g.slice(); return; }
+    if (random) shuffle(opts);
+    for (const n of opts){ g[best] = n; go(); if (count >= limit) break; }
+    g[best] = 0;
+  })();
+  return { count, first };
+}
+function makeSudoku(clues){
+  const sol = solve(Array(81).fill(0), 1, true).first, g = sol.slice();
+  let left = 81;
+  for (const i of shuffle([...Array(41).keys()])){
+    const j = 80 - i, n = i === j ? 1 : 2;
+    if (left - n < clues) continue;
+    g[i] = g[j] = 0;
+    if (solve(g, 2).count > 1){ g[i] = sol[i]; g[j] = sol[j]; } else left -= n;
+  }
+  return { sol, g };
+}
+const LV = { facile: 42, medio: 33, difficile: 26 };
+const S = {
+  s: null, sel: 40, note: false,
+  start(level){
+    const { sol, g } = makeSudoku(LV[level]);
+    this.s = { level, sol, fix: g.map(Boolean), v: g, n: Array(81).fill(0), t: 0, h: 0, hist: [], done: false };
+    this.sel = g.indexOf(0); this.save(); this.draw();
+  },
+  save(){ store.set('sudoku', this.s); },
+  push(){ this.s.hist.push([this.s.v.slice(), this.s.n.slice()]); if (this.s.hist.length > 60) this.s.hist.shift(); },
+  put(n, sure){
+    const s = this.s, i = this.sel;
+    if (s.done || s.fix[i] || (!n && !s.v[i] && !s.n[i])) return;
+    this.push();
+    if (this.note && n && !sure){ s.v[i] = 0; s.n[i] ^= 1 << n; }
+    else {
+      s.v[i] = s.v[i] === n && !sure ? 0 : n; s.n[i] = 0;
+      if (s.v[i]) for (const p of PEERS[i]) s.n[p] &= ~(1 << n);
+    }
+    if (s.v.every((x, k) => x === s.sol[k])){
+      s.done = true; const w = (store.get('sudoku-vinti') || 0) + 1; store.set('sudoku-vinti', w);
+      ask('Schema risolto', `<p>Livello ${s.level}, ${clock(s.t)}, aiuti usati: ${s.h}. Schemi completati: ${w}.</p>`, [['Nuova partita', () => this.ask(), 1], ['Guarda lo schema']]);
+    } else if (s.v.every(Boolean)) toast('La griglia è piena, ma qualcosa non torna');
+    this.save(); this.draw();
+  },
+  hint(){
+    const s = this.s, i = this.sel;
+    if (s.done) return;
+    if (s.fix[i] || s.v[i] === s.sol[i]) return toast('Scegli una casella vuota o sbagliata');
+    s.h++; this.put(s.sol[i], true);
+  },
+  undo(){ const h = this.s.hist.pop(); if (h && !this.s.done){ [this.s.v, this.s.n] = h; this.save(); this.draw(); } },
+  ask(){ ask('Nuovo Sudoku', '<p>Scegli il livello.</p>', [...Object.keys(LV).map(l => [l[0].toUpperCase() + l.slice(1), () => this.start(l)]), ['Chiudi']]); },
+  info(){ $('s-info').textContent = `${this.s.level}, ${clock(this.s.t)}`; },
+  draw(){
+    const s = this.s, val = s.v[this.sel];
+    [...$('grid').children].forEach((c, i) => {
+      const v = s.v[i], bad = v && !s.fix[i] && PEERS[i].some(p => s.v[p] === v);
+      c.className = [i % 9 % 3 === 2 && i % 9 < 8 && 'r3', (i / 9 | 0) % 3 === 2 && i < 72 && 'b3', s.fix[i] && 'fix',
+        bad ? 'bad' : i === this.sel ? 'sel' : v && v === val ? 'same' : PEERS[i].includes(this.sel) && 'peer'].filter(Boolean).join(' ');
+      if (bad && i === this.sel) c.style.boxShadow = 'inset 0 0 0 4px #ffd166'; else c.style.boxShadow = '';
+      c.innerHTML = v || (s.n[i] ? '<span class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<span>${s.n[i] >> n & 1 ? n : '&nbsp;'}</span>`).join('') + '</span>' : '');
+      c.ariaLabel = `Riga ${(i / 9 | 0) + 1}, colonna ${i % 9 + 1}, ${v || 'vuota'}`;
+    });
+    [...$('pad').children].forEach((b, k) => { const r = 9 - s.v.filter(x => x === k + 1).length; b.disabled = r <= 0; b.lastChild.textContent = Math.max(r, 0); });
+    $('s-undo').disabled = !s.hist.length || s.done;
+    $('s-note').ariaPressed = this.note; this.info();
+  },
+  open(){ if (!this.s) this.start('facile'); else this.draw(); },
+  init(){
+    this.s = store.get('sudoku');
+    $('grid').innerHTML = '<button></button>'.repeat(81);
+    [...$('grid').children].forEach((c, i) => c.onclick = () => { this.sel = i; this.draw(); });
+    $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button aria-label="Inserisci ${n}">${n}<small></small></button>`).join('');
+    [...$('pad').children].forEach((b, i) => b.onclick = () => this.put(i + 1));
+    $('s-undo').onclick = () => this.undo(); $('s-del').onclick = () => this.put(0);
+    $('s-note').onclick = () => { this.note = !this.note; this.draw(); };
+    $('s-hint').onclick = () => this.hint(); $('s-new').onclick = () => this.ask();
+    addEventListener('keydown', e => {
+      if (view !== 'sudoku' || $('dlg').open || e.ctrlKey || e.metaKey) return;
+      const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (d){ this.sel = (this.sel + d + 81) % 81; $('grid').children[this.sel].focus(); this.draw(); e.preventDefault(); }
+      else if (/^[1-9]$/.test(e.key)) this.put(+e.key);
+      else if (e.key === 'Backspace' || e.key === 'Delete') this.put(0);
+      else if (e.key === 'n') $('s-note').click();
+    });
+    setInterval(() => {
+      if (view !== 'sudoku' || document.hidden || $('dlg').open || this.s.done) return;
+      this.s.t++; this.info(); if (this.s.t % 5 === 0) this.save();
+    }, 1000);
+  }
+};
+
+/* ---------- Solitario ---------- */
+// Carta = 0..51: seme = c / 13 (0 cuori, 1 quadri, 2 fiori, 3 picche), valore = c % 13.
+// Pile: 0 mazzo, 1 scarti, 2-5 basi, 6-12 colonne. `up` = carte scoperte.
+const suit = c => c / 13 | 0, rank = c => c % 13, red = c => c < 26;
+const K = {
+  s: null, el: [], busy: false,
+  start(draw){
+    const d = shuffle([...Array(52).keys()]), p = [...Array(13)].map(() => []), up = Array(52).fill(0);
+    for (let i = 0; i < 7; i++){ p[6 + i] = d.splice(0, i + 1); up[p[6 + i][i]] = 1; }
+    p[0] = d;
+    this.s = { p, up, draw, m: 0, hist: [], done: false }; this.busy = false; this.save(); this.draw();
+  },
+  save(){ store.set('solitario', this.s); },
+  push(){ const s = this.s; s.hist.push(JSON.stringify([s.p, s.up])); if (s.hist.length > 200) s.hist.shift(); s.m++; },
+  fits(c, to, n){
+    const p = this.s.p[to], t = p[p.length - 1];
+    if (to < 2) return false;
+    if (to < 6) return n === 1 && (p.length ? suit(t) === suit(c) && rank(c) === rank(t) + 1 : rank(c) === 0);
+    return p.length ? red(t) !== red(c) && rank(c) === rank(t) - 1 : rank(c) === 12;
+  },
+  where(c){ const a = this.s.p.findIndex(p => p.includes(c)); return [a, this.s.p[a].indexOf(c)]; },
+  move(from, i, to){
+    const s = this.s; this.push();
+    s.p[to].push(...s.p[from].splice(i));
+    const l = s.p[from]; if (from > 5 && l.length) s.up[l[l.length - 1]] = 1;
+    if (!s.done && s.p.slice(2, 6).every(p => p.length === 13)){
+      s.done = true; const w = (store.get('solitario-vinti') || 0) + 1; store.set('solitario-vinti', w);
+      setTimeout(() => ask('Solitario riuscito', `<p>${s.m} mosse. Partite vinte: ${w}.</p>`, [['Nuova partita', () => this.ask(), 1], ['Chiudi']]), 400);
+    }
+    this.save(); this.draw();
+  },
+  deal(){
+    const s = this.s, [st, w] = s.p;
+    if (!st.length && !w.length) return;
+    this.push();
+    if (st.length) for (let k = 0; k < s.draw && st.length; k++){ const c = st.pop(); s.up[c] = 1; w.push(c); }
+    else { while (w.length){ const c = w.pop(); s.up[c] = 0; st.push(c); } }
+    this.save(); this.draw();
+  },
+  // Destinazione migliore: base, colonna occupata (a partire da destra), colonna vuota.
+  best(from, i){
+    const s = this.s, c = s.p[from][i], n = s.p[from].length - i;
+    if (from < 2 || from > 5) for (let t = 2; t < 6; t++) if (this.fits(c, t, n)) return t;
+    const cols = [...Array(7)].map((_, k) => 6 + (Math.max(from - 6, -1) + 1 + k) % 7).filter(t => t !== from && this.fits(c, t, n));
+    return cols.find(t => s.p[t].length) ?? (from > 5 && i === 0 ? -1 : cols[0] ?? -1);
+  },
+  tap(c){
+    const [a, i] = this.where(c), s = this.s;
+    if (a === 0) return this.deal();
+    if (!s.up[c] || (a < 6 && i < s.p[a].length - 1)) return;
+    const t = this.best(a, i);
+    if (t >= 0) this.move(a, i, t); else this.shake(c);
+  },
+  shake(c){ if (!matchMedia('(prefers-reduced-motion:reduce)').matches) this.el[c].firstChild.parentNode.animate([{ marginLeft: 0 }, { marginLeft: '-4px' }, { marginLeft: '4px' }, { marginLeft: 0 }], 180); },
+  undo(){ const h = this.s.hist.pop(); if (h && !this.s.done && !this.busy){ [this.s.p, this.s.up] = JSON.parse(h); this.s.m++; this.save(); this.draw(); } },
+  hint(){
+    const s = this.s, mark = (...e) => e.forEach(x => { x.classList.add('hint'); setTimeout(() => x.classList.remove('hint'), 1600); });
+    const target = t => s.p[t].length ? this.el[s.p[t][s.p[t].length - 1]] : this.slots[t];
+    const tries = [];
+    for (let a = 6; a < 13; a++) if (s.p[a].length){
+      const p = s.p[a], f = p.findIndex(c => s.up[c]);
+      tries.push([a, p.length - 1, 'base']); tries.push([a, f, 'col']);
+    }
+    if (s.p[1].length) tries.push([1, s.p[1].length - 1, 'base'], [1, s.p[1].length - 1, 'col']);
+    for (const [a, i, k] of tries){
+      const c = s.p[a][i], n = s.p[a].length - i;
+      for (let t = k === 'base' ? 2 : 6; t < (k === 'base' ? 6 : 13); t++)
+        if (t !== a && this.fits(c, t, n) && !(a > 5 && i === 0 && rank(c) === 12 && t > 5)) return mark(this.el[c], target(t));
+    }
+    const rest = [...s.p[0], ...s.p[1]];
+    if (rest.some(c => [2,3,4,5,6,7,8,9,10,11,12].some(t => this.fits(c, t, 1)))) return mark(s.p[0].length ? this.el[s.p[0].at(-1)] : this.slots[0]);
+    toast('Non vedo mosse utili: annulla o ricomincia');
+  },
+  auto(){
+    this.busy = true; const s = this.s;
+    const step = () => {
+      if (!this.busy || this.s !== s) return;
+      for (let a = 6; a < 13; a++){ const p = s.p[a]; if (p.length) for (let t = 2; t < 6; t++) if (this.fits(p[p.length - 1], t, 1)){ this.move(a, p.length - 1, t); return setTimeout(step, 90); } }
+      this.busy = false;
+    }; step();
+  },
+  ask(){ ask('Nuovo Solitario', '<p>Quante carte girare dal mazzo ogni volta?</p>', [['Una carta (più facile)', () => this.start(1)], ['Tre carte (classico)', () => this.start(3)], ['Chiudi']]); },
+  draw(){
+    const s = this.s, box = $('cards'), W = box.clientWidth, H = box.clientHeight; if (!W) return;
+    const g = Math.max(4, W * .012), w = Math.min((W - 6 * g) / 7, H / 4.4, 104), h = w * 1.4, x0 = (W - 7 * w - 6 * g) / 2;
+    this.geo = { w, h, g, x0, top: h + 14 };
+    const X = c => x0 + c * (w + g), size = e => { e.style.width = w + 'px'; e.style.height = h + 'px'; };
+    const spot = p => [X(p < 2 ? p : p < 6 ? p + 1 : p - 6), p < 6 ? 0 : h + 14];
+    this.slots.forEach((e, i) => { size(e); const [x, y] = spot(i); e.style.transform = `translate(${x}px,${y}px)`; e.hidden = i === 1; });
+    box.style.setProperty('--fs', w * .46 + 'px');
+    s.p.forEach((p, a) => {
+      let [x, y] = spot(a);
+      const ups = p.filter(c => s.up[c]).length, need = (p.length - ups) * .17 + Math.max(ups - 1, 0) * .36;
+      const f = a > 5 && need ? Math.min(1, (H - y - h - 4) / (need * h)) : 1;
+      p.forEach((c, i) => {
+        const e = this.el[c]; size(e);
+        const dx = a === 1 && s.draw === 3 ? Math.max(0, i - Math.max(0, p.length - 3)) * w * .5 : 0;
+        e.style.transform = `translate(${x + dx}px,${y}px)`; e.pos = [x + dx, y];
+        e.style.zIndex = i + 1; e.classList.toggle('up', !!s.up[c]); e.classList.remove('drag');
+        if (a > 5) y += h * f * (s.up[c] ? .36 : .17);
+      });
+    });
+    $('k-info').textContent = `mosse ${s.m}, mazzo ${s.p[0].length}`;
+    $('k-undo').disabled = !s.hist.length || s.done;
+    $('k-auto').hidden = s.done || s.p[0].length + s.p[1].length > 0 || s.p.slice(6).some(p => p.some(c => !s.up[c]));
+  },
+  open(){ if (!this.s) this.start(1); else this.draw(); },
+  init(){
+    this.s = store.get('solitario');
+    const box = $('cards'), ic = (n, k) => `<svg class="${k}" viewBox="0 0 20 20"><use href="#s${n}"/></svg>`;
+    this.slots = [...Array(13)].map((_, i) => { const e = document.createElement('div'); e.className = 'slot';
+      if (i === 0) e.innerHTML = '<svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 7 7h-2.500A4.500 4.500 0 1 1 10 5.500V8l5-4-5-4z"/></svg>';
+      else if (i > 1 && i < 6) e.innerHTML = '<svg viewBox="0 0 20 20"><path d="M8 2h4l6 16h-4l-1.200-3.500H7.200L6 18H2zm2 4.500L8.300 11.500h3.400z"/></svg>';
+      box.append(e); return e; });
+    for (let c = 0; c < 52; c++){
+      const e = document.createElement('div'); e.className = 'card ' + (red(c) ? 'red' : 'black'); e.dataset.c = c;
+      e.innerHTML = `<b>${'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ')[rank(c)]}</b>${ic(suit(c), 's')}${ic(suit(c), 'l')}`;
+      box.append(e); this.el.push(e);
+    }
+    let d = null;
+    box.onpointerdown = e => {
+      if (d || this.busy || this.s.done) return;
+      const k = e.target.closest('.card');
+      if (!k){ if (e.target.closest('.slot') === this.slots[0]) this.deal(); return; }
+      const c = +k.dataset.c, [a, i] = this.where(c);
+      const can = a > 0 && this.s.up[c] && (a > 5 || i === this.s.p[a].length - 1);
+      d = { id: e.pointerId, c, a, i, x: e.clientX, y: e.clientY, set: can ? this.s.p[a].slice(i) : [], on: false };
+      try { box.setPointerCapture(e.pointerId); } catch {}
+    };
+    box.onpointermove = e => {
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.on && Math.hypot(dx, dy) < 7) return;
+      d.on = true;
+      d.set.forEach((c, k) => { const q = this.el[c]; q.classList.add('drag'); q.style.zIndex = 100 + k; q.style.transform = `translate(${q.pos[0] + dx}px,${q.pos[1] + dy}px)`; });
+    };
+    box.onpointerup = e => {
+      if (!d || e.pointerId !== d.id) return;
+      const q = d; d = null;
+      if (!q.on) return this.tap(q.c);
+      if (!q.set.length) return;
+      const { w, h, g, x0, top } = this.geo, [px, py] = this.el[q.c].pos;
+      const x = px + e.clientX - q.x, y = py + e.clientY - q.y;
+      // Fra le pile valide sceglie quella più sovrapposta alla carta trascinata.
+      let to = -1, cover = 0;
+      for (let t = 2; t < 13; t++) if (t !== q.a && this.fits(q.c, t, q.set.length)){
+        const over = w - Math.abs(x - (x0 + (t < 6 ? t + 1 : t - 6) * (w + g))), row = t < 6 ? y < h * .8 : y > top - h * .7;
+        if (row && over > cover){ cover = over; to = t; }
+      }
+      if (to >= 0) this.move(q.a, q.i, to); else this.draw();
+    };
+    box.onpointercancel = () => { d = null; this.draw(); };
+    const ro = new ResizeObserver(() => { if (view === 'solitario' && !d) this.draw(); }); ro.observe(box);
+    $('k-undo').onclick = () => this.undo(); $('k-hint').onclick = () => { if (!this.busy && !this.s.done) this.hint(); };
+    $('k-auto').onclick = () => { if (!this.busy) this.auto(); }; $('k-new').onclick = () => this.ask();
+  }
+};
+
+/* ---------- Forza 4 ---------- */
+// Casella = colonna * 6 + riga (0 in basso).
+const LINES = [];
+for (let c = 0; c < 7; c++) for (let r = 0; r < 6; r++) for (const [a, b] of [[1,0],[0,1],[1,1],[1,-1]])
+  if (c + 3 * a < 7 && r + 3 * b < 6 && r + 3 * b >= 0) LINES.push([0,1,2,3].map(k => (c + k * a) * 6 + r + k * b));
+const BY = [...Array(42)].map((_, i) => LINES.filter(l => l.includes(i)));
+const won = (b, i) => BY[i].find(l => l.every(k => b[k] === b[i]));
+const ORDER = [3, 2, 4, 1, 5, 0, 6];
+function evalBoard(b, me){
+  let v = 0;
+  for (const l of LINES){ let m = 0, o = 0; for (let k = 0; k < 4; k++){ const x = b[l[k]]; if (x === me) m++; else if (x) o++; }
+    if (m && !o) v += [0, 1, 6, 30][m]; else if (o && !m) v -= [0, 1, 6, 30][o]; }
+  return v;
+}
+// Negamax con potatura alfa-beta e approfondimento progressivo entro `ms`.
+function think(b, h, me, max, ms){
+  const end = performance.now() + ms; let nodes = 0;
+  const TIME = {};
+  function nega(p, depth, al, be, n){
+    if ((++nodes & 1023) === 0 && performance.now() > end) throw TIME;
+    if (n === 42) return 0;
+    if (!depth) return evalBoard(b, p);
+    for (const c of ORDER) if (h[c] < 6){
+      const i = c * 6 + h[c]; b[i] = p; h[c]++;
+      let v; try { v = won(b, i) ? 10000 + depth : -nega(3 - p, depth - 1, -be, -al, n + 1); } finally { b[i] = 0; h[c]--; }
+      if (v >= be) return v; if (v > al) al = v;
+    }
+    return al;
+  }
+  const n = h.reduce((x, y) => x + y); let res = null;
+  try {
+    for (let d = 1; d <= Math.min(max, 42 - n); d++){
+      const cur = []; let top = -1e9;
+      for (const c of ORDER) if (h[c] < 6){
+        const i = c * 6 + h[c]; b[i] = me; h[c]++;
+        let v; try { v = won(b, i) ? 10000 + d : -nega(3 - me, d - 1, -1e9, 1e9, n + 1); } finally { b[i] = 0; h[c]--; }
+        cur.push([c, v]); top = Math.max(top, v);
+      }
+      res = cur.filter(x => x[1] === top).map(x => x[0]);
+      if (top > 9000) break;
+    }
+  } catch (e){ if (e !== TIME) throw e; }
+  return res[rnd(res.length)];
+}
+const F = {
+  s: null, tok: 0,
+  start(mode){
+    const again = mode === undefined, o = this.s;
+    this.s = again ? { mode: o.mode, first: 3 - o.first, sc: o.sc, m: [], end: 0 } : { mode, first: 1, sc: [0, 0], m: [], end: 0 };
+    this.save(); this.draw(); this.cpu();
+  },
+  save(){ store.set('forza4', this.s); },
+  board(){ const b = Array(42).fill(0), h = Array(7).fill(0); let p = this.s.first, last = -1; for (const c of this.s.m){ last = c * 6 + h[c]++; b[last] = p; p = 3 - p; } return { b, h, p, last }; },
+  play(c){
+    const s = this.s, x = this.board();
+    if (s.end || x.h[c] > 5) return;
+    s.m.push(c); const y = this.board();
+    if (won(y.b, y.last)){ s.end = x.p; s.sc[x.p - 1]++; } else if (s.m.length === 42) s.end = 3;
+    this.save(); this.draw(true); this.cpu();
+  },
+  cpuTurn(){ return this.s.mode !== 'due' && !this.s.end && this.board().p === 2; },
+  cpu(){
+    const t = ++this.tok; if (!this.cpuTurn()) return;
+    setTimeout(() => {
+      if (t !== this.tok || view !== 'forza4') return;
+      const { b, h } = this.board(), m = this.s.mode;
+      const free = ORDER.filter(c => h[c] < 6);
+      this.play(m === 'facile' && Math.random() < .3 ? free[rnd(free.length)] : think(b, h, 2, { facile: 2, medio: 4, difficile: 14 }[m], 900));
+    }, 420);
+  },
+  undo(){
+    const s = this.s; if (s.end || !s.m.length) return;
+    this.tok++; s.m.pop();
+    if (s.mode !== 'due') while (s.m.length && this.board().p === 2) s.m.pop();
+    this.save(); this.draw(); this.cpu();
+  },
+  ask(){ ask('Nuova sfida', '<p>Contro chi vuoi giocare?</p>', [['Computer, facile', () => this.start('facile')], ['Computer, medio', () => this.start('medio')], ['Computer, difficile', () => this.start('difficile')], ['In due sullo stesso telefono', () => this.start('due')], ['Chiudi']]); },
+  draw(fresh){
+    const s = this.s, { b, p, last } = this.board(), win = s.end && s.end < 3 ? BY[last].filter(l => l.every(k => b[k] === s.end)).flat() : [];
+    $('board').querySelectorAll('i').forEach(e => { const i = +e.dataset.i; e.className = [b[i] && 'p' + b[i], fresh && i === last && 'new', win.includes(i) && 'win'].filter(Boolean).join(' '); if (!b[i]) e.removeAttribute('class'); });
+    const two = s.mode === 'due', N = two ? ['Giallo', 'Viola'] : ['Tu', 'Computer'];
+    N.forEach((n, i) => { $('f-' + (i + 1)).textContent = `${n} ${s.sc[i]}`; $('f-' + (i + 1)).className = !s.end && p === i + 1 ? 'on' : ''; });
+    $('f-info').textContent = s.end === 3 ? 'Pareggio' : s.end ? (two ? `Vince il ${N[s.end - 1].toLowerCase()}` : s.end === 1 ? 'Hai vinto' : 'Vince il computer')
+      : two ? `Tocca al ${N[p - 1].toLowerCase()}` : (p === 1 ? 'Tocca a te' : 'Il computer pensa') + `, ${s.mode}`;
+    $('f-undo').hidden = !!s.end; $('f-undo').disabled = !s.m.some((_, i) => two || (i % 2 ? 3 - s.first : s.first) === 1); $('f-again').hidden = !s.end;
+  },
+  open(){ if (!this.s) this.start('medio'); else { this.draw(); this.cpu(); } },
+  init(){
+    this.s = store.get('forza4');
+    $('board').innerHTML = [0,1,2,3,4,5,6].map(c => `<button aria-label="Colonna ${c + 1}">` + [5,4,3,2,1,0].map(r => `<i data-i="${c * 6 + r}"></i>`).join('') + '</button>').join('');
+    [...$('board').children].forEach((e, c) => e.onclick = () => { if (!this.cpuTurn()) this.play(c); });
+    $('f-undo').onclick = () => this.undo(); $('f-again').onclick = () => this.start(); $('f-new').onclick = () => this.ask();
+  }
+};
+
+/* ---------- Navigazione e uso offline ---------- */
+let view = '';
+const GAMES = { sudoku: [S, 'sudoku'], solitario: [K, 'solitario'], forza4: [F, 'c4'] };
+function route(){
+  const h = location.hash.slice(1); view = GAMES[h] ? h : '';
+  if ($('dlg').open) $('dlg').close();
+  $('home').hidden = !!view;
+  for (const k in GAMES) $(GAMES[k][1]).hidden = k !== view;
+  if (view) return GAMES[view][0].open();
+  const live = (g, on) => g ? on(g) : 'Nuova partita';
+  $('st-sudoku').textContent = live(S.s, s => s.done ? 'Completato' : 'In corso, ' + clock(s.t));
+  $('st-solitario').textContent = live(K.s, s => s.done ? 'Vinto' : `In corso, ${s.m} mosse`);
+  $('st-forza4').textContent = live(F.s, s => `${s.sc[0]} a ${s.sc[1]}`);
+}
+for (const k in GAMES) GAMES[k][0].init();
+addEventListener('hashchange', route); route();
+addEventListener('pagehide', () => { if (S.s) S.save(); });
+
+const off = $('offline');
+if (location.protocol === 'file:') off.innerHTML = '<b>Pronto per il volo.</b> Questo file funziona da solo, senza connessione.';
+else if ('serviceWorker' in navigator){
+  off.textContent = 'Sto salvando i giochi sul dispositivo…';
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    off.innerHTML = '<b>Pronto per il volo.</b> I giochi sono salvati su questo dispositivo e le partite restano dove le lasci.';
+    navigator.storage?.persist?.();
+  }).catch(() => off.textContent = 'Salvataggio non riuscito: riapri la pagina con la connessione attiva prima di partire.');
+} else off.textContent = 'Questo browser non può salvare i giochi per l’uso offline.';
+</script>
+</body>
+</html>
