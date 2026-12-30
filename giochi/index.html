@@ -99,9 +99,9 @@ h1,h2,p{margin:0}
 .score span::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--sun)}
 .score span+span::before{background:var(--plum);box-shadow:0 0 0 2px #7d3a72}
 
-/* Valigia in fuga */
+/* Capitan Elica */
 .wide{color:inherit;text-decoration:none;text-align:center;border-radius:24px}
-.wide .frame{padding:8px;border-radius:44px}.wide .frame svg{border-radius:36px;aspect-ratio:300/104}
+.wide .frame{padding:8px;border-radius:44px}.wide canvas{display:block;width:100%;border-radius:36px;aspect-ratio:300/120}
 .wide b{display:block;margin-top:10px;font-size:clamp(17px,4.6vw,22px)}.wide small{font-size:14px;color:var(--soft)}
 #stage{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;touch-action:none}
 #v-ctl{display:flex;justify-content:space-between;gap:16px;touch-action:none;height:clamp(84px,15vh,120px)}
@@ -199,12 +199,7 @@ dialog .b.main{background:var(--sun)}
 
 <main id="home">
  <header><h1>Giochi in volo</h1><p>Sette giochi che non hanno bisogno di rete.</p><p id="offline"></p></header>
- <a class="wide" href="#valigia"><span class="frame"><svg viewBox="0 0 300 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sky" y="-34"/>
-   <path d="M0 88h112v16H0zM158 80h142v24H158z" fill="#8f3425"/><path d="M0 88h112v5H0zM158 80h142v5H158z" fill="#ffd166"/>
-   <g transform="rotate(-10 134 50)"><path d="M125 27v-6h16v6" fill="none" stroke="#083641" stroke-width="3.500"/><path d="M118 58l-5 8M146 58l6 6" stroke="#083641" stroke-width="7" stroke-linecap="round"/><rect x="111" y="26" width="46" height="35" rx="7" fill="#12a3a6"/><path d="M117 26h5v35h-5z" fill="#ffd166"/><rect x="129" y="33" width="9" height="12" rx="4.500" fill="#fff"/><rect x="142" y="33" width="9" height="12" rx="4.500" fill="#fff"/><path d="M134 36v6M147 36v6" stroke="#111" stroke-width="4" stroke-linecap="round"/></g>
-   <g fill="#fff9f1"><rect x="70" y="50" width="13" height="16" rx="2"/><rect x="90" y="38" width="13" height="16" rx="2"/><rect x="172" y="34" width="13" height="16" rx="2"/></g><g fill="#1c8c8c"><path d="M73 53h7v10h-7zM93 41h7v10h-7zM175 37h7v10h-7z"/></g>
-   <g transform="translate(214 58)"><path d="M-17 9l12-6v12z" fill="#5d6c8c"/><ellipse cy="11" rx="12" ry="9" fill="#7586a8"/><circle cx="-10" cy="3" r="6" fill="#5d6c8c"/><path d="M-15 1l-8 3 8 2z" fill="#ffd166"/><circle cx="-11" cy="2" r="2" fill="#fff"/><path d="M-3 19v4M4 19v4" stroke="#f2705b" stroke-width="2"/></g>
-   <path d="M250 80l7-26h4l7 26z" fill="#ff7a2f"/><path d="M254 68h10l1.500 5h-13z" fill="#fff"/></svg></span><b>Valigia in fuga</b><small id="st-valigia"></small></a>
+ <a class="wide" href="#elica"><span class="frame"><canvas id="cover" aria-hidden="true"></canvas></span><b>Capitan Elica</b><small id="st-elica"></small></a>
  <nav class="windows">
   <a href="#sudoku"><span class="frame"><svg viewBox="0 0 100 150" aria-hidden="true"><use href="#sky"/>
    <g transform="rotate(-7 50 78)"><rect x="19" y="50" width="62" height="62" rx="5" fill="#0b3640" opacity=".25" transform="translate(4 5)"/><rect x="19" y="50" width="62" height="62" rx="5" fill="#fff9f1"/><path d="M39.700 50v62M60.300 50v62M19 70.700h62M19 91.300h62" stroke="#0b3640" stroke-width="2"/><g font-size="17" font-weight="800" fill="#0b3640" text-anchor="middle" font-family="sans-serif"><text x="29.500" y="66.500">5</text><text x="70.500" y="66.500">3</text><text x="50" y="87" fill="#c2412d">9</text><text x="29.500" y="108">1</text><text x="70.500" y="108">7</text></g></g></svg></span><b>Sudoku</b><small id="st-sudoku"></small></a>
@@ -244,7 +239,7 @@ dialog .b.main{background:var(--sun)}
 </section>
 
 <section class="game" id="fuga" hidden>
- <div class="bar"><button class="b" data-home>Menu</button><h2>Valigia in fuga<small id="v-info"></small></h2><button class="b" data-rules="valigia" aria-label="Regole">?</button><button class="b" id="v-new">Livelli</button></div>
+ <div class="bar"><button class="b" data-home>Menu</button><h2>Capitan Elica<small id="v-info"></small></h2><button class="b" data-rules="elica" aria-label="Regole">?</button><button class="b" id="v-new">Livelli</button></div>
  <div class="area"><canvas id="stage"></canvas></div>
  <div id="v-ctl"><div id="v-pad"><button aria-label="Sinistra"><svg viewBox="0 0 20 20"><path d="M13 3L5 10l8 7z"/></svg></button><button aria-label="Destra"><svg viewBox="0 0 20 20"><path d="M7 3l8 7-8 7z"/></svg></button></div><button id="v-jump">Salta</button></div>
 </section>
@@ -296,7 +291,7 @@ const RULES = {
   sudoku: ['Come si gioca a Sudoku', '<p>Riempi la griglia in modo che ogni riga, ogni colonna e ogni riquadro 3×3 contenga i numeri da 1 a 9, senza ripetizioni.</p><p>Tocca una casella e poi un numero. Con <b>Note</b> segni i candidati in piccolo. Le ripetizioni diventano rosse. <b>Aiuto</b> riempie la casella scelta con il numero giusto.</p><p>Ogni schema ha una sola soluzione.</p>'],
   solitario: ['Come si gioca a Solitario', '<p>Porta tutte le carte nelle quattro basi in alto a destra, per seme, dall’asso al re.</p><p>Nelle colonne le carte si appoggiano in ordine decrescente, alternando rosso e nero. In una colonna vuota va solo un re.</p><p><b>Tocca</b> una carta per mandarla nel posto migliore, oppure <b>trascinala</b>. Tocca il mazzo per girare. Non tutte le partite si possono vincere.</p>'],
   forza4: ['Come si gioca a Forza 4', '<p>A turno si fa cadere una pedina in una colonna. Vince chi ne allinea quattro in orizzontale, verticale o diagonale.</p><p>Contro il computer scegli tra tre livelli. In due, passatevi il telefono a ogni turno. Chi comincia si alterna a ogni rivincita.</p>'],
-  valigia: ['Come si gioca a Valigia in fuga', '<p>Porta la valigia fino all’aereo. A sinistra i comandi per correre, a destra il salto: tenendolo premuto si salta più in alto.</p><p>Salta <b>sopra</b> i piccioni per farli sparire, evita i coni e non cadere nel vuoto. Raccogli i francobolli e usa le molle per arrivare in alto. Le maniche a vento gialle segnano il punto da cui riparti.</p><p>Hai tre cuori per livello. Sul computer: frecce e barra spaziatrice.</p>'],
+  elica: ['Come si gioca a Capitan Elica', '<p>Corri fino al biplano rosso. A sinistra i comandi per muoverti, a destra il salto: tenendolo premuto si salta più in alto.</p><p>Salta <b>sopra</b> scarabei e vespe per eliminarli, evita le spine e non cadere nel vuoto. Colpisci da sotto i <b>blocchi gialli</b>: danno monete oppure l’elica.</p><p>Con l’<b>elica</b> puoi saltare una seconda volta in aria, e il primo colpo ti toglie quella al posto di un cuore. Le bandiere rosse segnano il punto da cui riparti.</p><p>I suoni si tolgono dal pulsante Livelli. Sul computer: frecce e barra spaziatrice.</p>'],
   2048: ['Come si gioca a 2048', '<p>Scorri con il dito in una direzione: tutte le tessere scivolano da quella parte. Due tessere uguali che si toccano si sommano.</p><p>A ogni mossa compare una nuova tessera. L’obiettivo è arrivare a 2048, poi puoi continuare. Sul computer usa le frecce.</p>'],
   mine: ['Come si gioca a Campo minato', '<p>Scopri tutte le caselle senza mine. Ogni numero dice quante mine ci sono nelle otto caselle intorno.</p><p><b>Tocca</b> per scoprire, <b>tieni premuto</b> per mettere una bandierina, oppure passa a Bandierina con il pulsante in basso. Toccando un numero che ha già tutte le sue bandierine si aprono i vicini.</p><p>Il primo tocco è sempre sicuro.</p>'],
   dama: ['Come si gioca a Dama italiana', '<p>Tocca un pezzo e poi la casella di arrivo. Le pedine muovono in diagonale solo in avanti; arrivate in fondo diventano dame, che si spostano di una casella anche all’indietro.</p><p>La presa è <b>obbligatoria</b> e la pedina non può mangiare la dama. Fra più prese bisogna scegliere quella che mangia più pezzi; a parità, si mangia con la dama, poi dove si prendono più dame, poi dove la dama si incontra prima.</p><p>Perde chi resta senza pezzi o senza mosse. È patta dopo 40 mosse a testa senza prese né mosse di pedina.</p>']
@@ -971,31 +966,32 @@ const D = {
   }
 };
 
-/* ---------- Valigia in fuga (platform) ---------- */
+/* ---------- Capitan Elica (platform) ---------- */
 // Livelli: gN terreno, _N vuoto, ^N / vN alza o abbassa il terreno. Il resto si riferisce all'ultimo
-// tratto (dx dal suo inizio, dy dal terreno): b dx,dy,n blocchi; s dx,dy,n francobolli; e dx piccione;
-// f dx,dy,amp piccione in volo; x dx,n coni; t dx molla; c dx punto di ripresa; h dx,dy cuore;
-// m dx,dy,n,amp piattaforma orizzontale; u dx,dy,n,amp piattaforma verticale.
+// tratto (dx dal suo inizio, dy dal terreno): b dx,dy,n blocchi; q dx,dy,tipo blocco sorpresa (0 moneta, 1 elica);
+// s dx,dy,n monete; e dx scarabeo; f dx,dy,amp vespa; x dx,n spine; t dx molla; c dx punto di ripresa;
+// h dx,dy cuore; m dx,dy,n,amp piattaforma orizzontale; u dx,dy,n,amp piattaforma verticale.
 const WORLDS = [
-  { name: 'La pista', sky: ['#e8604f', '#ffd08a'], far: '#f7a47a', near: '#e07a5f', top: '#ffd166', soil: '#8f3425',
-    map: 'g14 s6,1,3 g10 b3,2,4 s3,3.5,4 e8 _2 s0,2,2 g12 x5,1 s4,3,3 e9 ^1 g8 s2,1,3 ^1 g8 b2,2,3 s2,3.5,3 e6 _3 s0,2.5,3 g12 c1 e6 e9 b4,2,2 h4,3.5 v2 g10 x4,2 s3,3.2,4 _3 g9 e6 s2,1,3 g12' },
-  { name: 'Il deposito bagagli', sky: ['#2c7a86', '#a9dcd3'], far: '#69b0b0', near: '#3d8a90', top: '#fff0df', soil: '#4a1942',
-    map: 'g12 s5,1,3 b8,2,2 _3 s0,2.5,3 g7 e5 x2,1 ^2 g7 s2,1,3 ^2 g6 e4 _4 b1,0,2 s1,1.5,2 g8 t4 s4,5,1 ^4 g8 s1,1,4 e6 v3 g10 c2 f6,2,2 s4,1,3 _6 m2,-1,3,1.5 s2,2,3 g9 e5 e7 b2,2,3 h3,3.5 _2 ^1 g4 _2 ^1 g4 s1,1,2 _3 v2 g10 x3,1 x7,1 s3,3,1 s7,3,1 g12' },
-  { name: 'Sopra le nuvole', sky: ['#5fa8d3', '#fff0df'], far: '#ffffff88', near: '#ffffffbb', top: '#ffffff', soil: '#b9dcea',
-    map: '^2 g10 s4,1,3 _4 b1,0,2 s1,1.5,2 g5 e3 _3 g3 _3 ^1 g3 s1,1,1 _4 v1 g9 f5,2,2 s2,1,3 c1 _8 m2,-1,3,2 s3,2,3 g5 t3 s3,5,1 ^4 g6 e4 s1,1,3 _3 v2 g4 _3 v2 g8 x4,1 f6,3,1.5 _7 b1,0,2 b4,1,2 s1,1.5,2 s4,2.5,2 g8 c1 h5,2 _5 u1,0,3,1.3 s2,4,1 ^2 g8 e5 s2,1,3 _3 g14' },
-  { name: 'Volo di notte', sky: ['#1b1440', '#8a3f7c'], far: '#4a2a68', near: '#33205a', top: '#ffd166', soil: '#1a1035',
-    map: 'g12 e9 s4,1,3 x6,1 _4 s1,3,2 g5 x2,1 _4 g7 e3 e5 ^2 g4 _4 g3 s1,1,1 _4 g3 _3 v2 g9 c1 f5,1.5,2 f7,3,2 s4,1,3 _9 m1,0,3,1.5 m6,1,2,1 s6,3,2 ^1 g6 e4 t5 ^4 g7 s1,1,4 x5,1 v3 g6 e4 _4 b1,1,2 s1,2.5,2 g8 c1 h3,2 x5,2 _4 u1,0,2,1.5 ^2 g6 e4 _4 v1 g5 x2,1 s2,3,1 _3 v1 g14' },
-  { name: 'Ultima chiamata', sky: ['#f2705b', '#ffd166'], far: '#f09a5c', near: '#c94f45', top: '#fff9f1', soil: '#4a1942',
-    map: 'g12 e8 x5,1 s4,3,3 _4 g4 e2 _4 ^1 g3 _4 ^1 g3 s1,1,1 _4 ^1 g8 x3,1 e6 f5,3,2 v3 g8 c1 t6 ^5 g5 s1,1,3 _5 b2,0,1 s2,1.5,1 g5 e3 _4 v2 g4 x2,1 _4 v2 g8 c1 h4,2 e6 _10 m2,0,2,1.5 m7,1,2,1.5 s4,3,2 g6 x3,1 _4 b1,1,1 b3,2,1 s3,3.5,1 ^2 g7 e3 e5 f4,3,2 _5 u2,0,2,1.6 s2,4,2 ^1 g7 x3,2 s3,3.2,2 _4 v2 g5 e3 _3 v1 g16' }
+  { name: 'Le colline', sky: ['#3fa9e0', '#c9efff'], far: '#8fd694', near: '#58b368', top: '#5cc24a', soil: '#a8683a', sun: '#fff3b0',
+    map: 'g14 s6,1,3 q10,3,0 q11,3,1 q12,3,0 g10 b3,2,4 s3,3.5,4 e8 _2 s0,2,2 g12 x5,1 s4,3,3 e9 ^1 g8 s2,1,3 ^1 g8 b2,2,3 s2,3.5,3 e6 _3 s0,2.5,3 g12 c1 e6 e9 b4,2,2 h4,3.5 q8,3,0 q9,3,1 v2 g10 x4,2 s3,3.2,4 _3 g9 e6 s2,1,3 g12' },
+  { name: 'La grotta', sky: ['#1a1238', '#4b3a86'], far: '#33276a', near: '#261c52', top: '#4fd1c5', soil: '#3b2a63', sun: '',
+    map: 'g12 q3,3,1 s5,1,3 b8,2,2 _3 s0,2.5,3 g7 e5 x2,1 ^2 g7 s2,1,3 ^2 g6 e4 _4 b1,0,2 s1,1.5,2 g8 t4 s4,5,1 ^4 g8 s1,1,4 e6 v3 g10 c2 q7,3,0 q8,3,1 f6,2,2 s4,1,3 _6 m2,-1,3,1.5 s2,2,3 g9 e5 e7 b2,2,3 h3,3.5 _2 ^1 g4 _2 ^1 g4 s1,1,2 _3 v2 g10 x3,1 x7,1 s3,3,1 s7,3,1 g12' },
+  { name: 'Sopra le nuvole', sky: ['#4a90e2', '#ffd9ec'], far: '#ffffff88', near: '#ffffffbb', top: '#ffffff', soil: '#b9dcf5', sun: '#fff3b0',
+    map: '^2 g10 q7,3,1 s4,1,3 _4 b1,0,2 s1,1.5,2 g5 e3 _3 g3 _3 ^1 g3 s1,1,1 _4 v1 g9 f5,2,2 s2,1,3 c1 q6,3,0 q7,3,0 _8 m2,-1,3,2 s3,2,3 g5 t3 s3,5,1 ^4 g6 e4 s1,1,3 _3 v2 g4 _3 v2 g8 x4,1 f6,3,1.5 _7 b1,0,2 b4,1,2 s1,1.5,2 s4,2.5,2 g8 c1 q2,3,1 h5,2 _5 u1,0,3,1.3 s2,4,1 ^2 g8 e5 s2,1,3 _3 g14' },
+  { name: 'Notte di luna', sky: ['#0f1b4c', '#7a4fa3'], far: '#33307a', near: '#232260', top: '#7ddb6a', soil: '#3a2a5e', sun: '#fdf6d8',
+    map: 'g12 q8,3,1 q9,3,0 e9 s4,1,3 x6,1 _4 s1,3,2 g5 x2,1 _4 g7 e3 e5 ^2 g4 _4 g3 s1,1,1 _4 g3 _3 v2 g9 c1 q2,3,0 q3,3,1 f5,1.5,2 f7,3,2 s4,1,3 _9 m1,0,3,1.5 m6,1,2,1 s6,3,2 ^1 g6 e4 t5 ^4 g7 s1,1,4 x5,1 v3 g6 e4 _4 b1,1,2 s1,2.5,2 g8 c1 h3,2 q6,3,0 x5,2 _4 u1,0,2,1.5 ^2 g6 e4 _4 v1 g5 x2,1 s2,3,1 _3 v1 g14' },
+  { name: 'Il vulcano', sky: ['#5a1020', '#ff8a3c'], far: '#a83232', near: '#7a1f2b', top: '#ff9f43', soil: '#3d1420', sun: '#ffe08a',
+    map: 'g12 q8,3,1 e8 x5,1 s4,3,3 _4 g4 e2 _4 ^1 g3 _4 ^1 g3 s1,1,1 _4 ^1 g8 x3,1 e6 f5,3,2 v3 g8 c1 q3,3,1 t6 ^5 g5 s1,1,3 _5 b2,0,1 s2,1.5,1 g5 e3 _4 v2 g4 x2,1 _4 v2 g8 c1 h4,2 q5,3,0 e6 _10 m2,0,2,1.5 m7,1,2,1.5 s4,3,2 g6 x3,1 _4 b1,1,1 b3,2,1 s3,3.5,1 ^2 g7 e3 e5 f4,3,2 _5 u2,0,2,1.6 s2,4,2 ^1 g7 x3,2 s3,3.2,2 _4 v2 g5 e3 _3 v1 g16' }
 ];
 function parseLevel(str){
-  const L = { g: [], bl: new Set(), st: [], en: [], co: [], sp: [], cp: [], pl: [], he: [] };
+  const L = { g: [], bl: new Set(), st: [], en: [], co: [], sp: [], cp: [], pl: [], he: [], q: [] };
   let h = 2, x0 = 0;
   for (const tok of str.split(' ')){
     const o = tok[0], [a, b, c, d] = tok.slice(1).split(',').map(Number), x = x0 + a, y = h + (b || 0);
     if (o === 'g' || o === '_'){ x0 = L.g.length; for (let k = 0; k < a; k++) L.g.push(o === 'g' ? h : 0); }
     else if (o === '^') h += a; else if (o === 'v') h -= a;
     else if (o === 'b') for (let k = 0; k < c; k++) L.bl.add((x + k) + ',' + y);
+    else if (o === 'q'){ L.q.push([x, y, c]); L.bl.add(x + ',' + y); }
     else if (o === 's') for (let k = 0; k < c; k++) L.st.push([x + k + .5, y + .5]);
     else if (o === 'e') L.en.push({ x: x + .5, y: h, d: -1 });
     else if (o === 'f') L.en.push({ x: x + .5, y, x0: x + .5, a: c, d: -1 });
@@ -1005,133 +1001,188 @@ function parseLevel(str){
     else if (o === 'h') L.he.push([x + .5, y + .5]);
     else if (o === 'm' || o === 'u') L.pl.push({ x, y, n: c, a: d, up: o === 'u' });
   }
-  L.w = L.g.length; L.end = L.w - 7; return L;
+  L.w = L.g.length; L.end = L.w - 7; L.coins = L.st.length + L.q.filter(q => !q[2]).length; return L;
 }
 // Fisica: y verso l'alto, unità = caselle. w è lo stato, L il livello, k i comandi.
 const HW = .38, HH = .95, GRAV = 48, JUMP = 19.4;
 const platAt = (p, t) => { const s = Math.sin(t * 1.5) * p.a; return p.up ? [p.x, p.y + s] : [p.x + s, p.y]; };
-const newWorld = L => ({ t: 0, x: 2, y: 2, vx: 0, vy: 0, on: true, face: 1, coy: 0, buf: 0, was: false, ride: -1, inv: 0, life: 3, cp: [2, 2], st: L.st.map(() => 0), he: L.he.map(() => 0), en: L.en.map(e => ({ ...e })), done: 0 });
+const newWorld = L => ({ t: 0, x: 2, y: 2, vx: 0, vy: 0, on: true, face: 1, coy: 0, buf: 0, was: false, ride: -1, inv: 0, life: 3, cp: [2, 2], st: L.st.map(() => 0), he: L.he.map(() => 0), q: L.q.map(() => 0), pow: false, dbl: false, ev: [], en: L.en.map(e => ({ ...e })), done: 0 });
 function stepWorld(w, L, k, dt){
   const solid = (x, y) => x < 0 || (x < L.w && y < L.g[x]) || L.bl.has(x + ',' + y);
   const hits = (x, y) => { for (let i = Math.floor(x - HW); i <= Math.floor(x + HW); i++) for (let j = Math.floor(y + 1e-6); j <= Math.floor(y + HH); j++) if (solid(i, j)) return [i, j]; return null; };
-  const hurt = () => { if (w.inv > 0) return; w.life--; w.inv = 1.5; w.vy = 9; w.on = false; if (w.life <= 0) w.done = 2; };
-  w.t += dt; w.inv = Math.max(0, w.inv - dt);
+  const hurt = () => { if (w.inv > 0) return; w.ev.push('hurt'); if (w.pow) w.pow = false; else w.life--; w.inv = 1.5; w.vy = 9; w.on = false; if (w.life <= 0) w.done = 2; };
+  w.ev = []; w.t += dt; w.inv = Math.max(0, w.inv - dt);
   if (w.ride >= 0){ const p = L.pl[w.ride], a = platAt(p, w.t - dt), b = platAt(p, w.t); if (!hits(w.x + b[0] - a[0], b[1] + .001)){ w.x += b[0] - a[0]; w.y = b[1]; } }
   const dir = (k.r ? 1 : 0) - (k.l ? 1 : 0), acc = (w.on ? 60 : 42) * dt, want = dir * 7;
   w.vx += Math.max(-acc, Math.min(acc, want - w.vx)); if (dir) w.face = dir;
   w.buf = k.j && !w.was ? .13 : Math.max(0, w.buf - dt);
   w.coy = w.on ? .1 : Math.max(0, w.coy - dt);
-  if (w.buf > 0 && w.coy > 0){ w.vy = JUMP; w.buf = w.coy = 0; w.on = false; w.ride = -1; w.jmp = true; }
+  if (w.buf > 0 && w.coy > 0){ w.vy = JUMP; w.buf = w.coy = 0; w.on = false; w.ride = -1; w.jmp = true; w.ev.push('jump'); }
+  else if (w.buf > 0 && w.pow && !w.dbl && !w.on){ w.vy = 17; w.buf = 0; w.dbl = w.jmp = true; w.ev.push('fly'); }
   if (!k.j && w.jmp && w.vy > 7) w.vy = 7;
   if (w.vy <= 0) w.jmp = false;
   w.was = k.j; w.vy = Math.max(-22, w.vy - GRAV * dt);
   let nx = Math.max(HW, w.x + w.vx * dt); let q = hits(nx, w.y);
   if (q){ nx = nx > w.x ? q[0] - HW - .001 : q[0] + 1 + HW + .001; if (hits(nx, w.y)) nx = w.x; w.vx = 0; } w.x = nx;
   const y0 = w.y; let ny = w.y + w.vy * dt; w.on = false; w.ride = -1; q = hits(w.x, ny);
-  if (q){ if (w.vy <= 0){ let t = q[1] + 1; while (hits(w.x, t)) t++; ny = t; w.on = true; } else ny = Math.max(y0 - .01, q[1] - HH - .001); w.vy = 0; }
+  if (q){ if (w.vy <= 0){ let t = q[1] + 1; while (hits(w.x, t)) t++; ny = t; w.on = true; } else {
+    ny = Math.max(y0 - .01, q[1] - HH - .001);
+    // testata: colpisce il blocco sorpresa più vicino al centro
+    const c = L.q.map((b, i) => i).filter(i => !w.q[i] && L.q[i][1] === q[1] && Math.abs(L.q[i][0] + .5 - w.x) < .5 + HW).sort((a, b) => Math.abs(L.q[a][0] + .5 - w.x) - Math.abs(L.q[b][0] + .5 - w.x))[0];
+    if (c !== undefined){ w.q[c] = w.t; if (L.q[c][2]){ w.pow = true; w.ev.push('pow'); } else w.ev.push('box'); }
+  } w.vy = 0; }
   if (!w.on && w.vy <= 0) L.pl.forEach((p, i) => { const [px, py] = platAt(p, w.t), old = platAt(p, w.t - dt)[1]; if (w.x + HW > px && w.x - HW < px + p.n && y0 >= Math.min(old, py) - .06 && ny <= py + .02){ ny = py; w.on = true; w.vy = 0; w.ride = i; } });
-  w.y = ny;
-  for (const [x, y] of L.sp) if (w.vy <= 0 && Math.abs(w.x - x) < .75 && w.y >= y - .01 && w.y < y + .35){ w.vy = 26; w.on = false; w.jmp = false; w.coy = 0; }
+  w.y = ny; if (w.on) w.dbl = false;
+  for (const [x, y] of L.sp) if (w.vy <= 0 && Math.abs(w.x - x) < .75 && w.y >= y - .01 && w.y < y + .35){ w.vy = 26; w.dbl = false; w.ev.push('spring'); w.on = false; w.jmp = false; w.coy = 0; }
   for (const e of w.en){
     if (e.dead){ e.dead += dt; continue; }
     if (e.a){ const n = e.x0 + Math.sin(w.t * 1.3) * e.a; e.d = n > e.x ? 1 : -1; e.x = n; }
     else { const n = e.x + e.d * 1.7 * dt, f = Math.floor(n + e.d * .4); if (L.g[f] !== e.y || L.co.some(c => Math.abs(c[0] - n) < .85 && (c[0] - n) * e.d > 0)) e.d *= -1; else e.x = n; }
     if (Math.abs(e.x - w.x) < HW + .32 && w.y < e.y + .75 && w.y + HH > e.y){
-      if (w.vy < 0 && y0 > e.y + .3){ e.dead = .001; w.vy = k.j ? 17 : 11; w.jmp = false; w.kill = (w.kill || 0) + 1; } else hurt();
+      if (w.vy < 0 && y0 > e.y + .3){ e.dead = .001; w.vy = k.j ? 17 : 11; w.jmp = false; w.dbl = false; w.ev.push('stomp'); } else hurt();
     }
   }
   for (const [x, y] of L.co) if (Math.abs(x - w.x) < HW + .2 && w.y < y + .65 && w.y + HH > y) hurt();
-  L.st.forEach(([x, y], i) => { if (!w.st[i] && Math.abs(x - w.x) < .8 && Math.abs(y - w.y - .5) < .9) w.st[i] = 1; });
-  L.he.forEach(([x, y], i) => { if (!w.he[i] && Math.abs(x - w.x) < .8 && Math.abs(y - w.y - .5) < .9){ w.he[i] = 1; w.life = Math.min(3, w.life + 1); } });
+  L.st.forEach(([x, y], i) => { if (!w.st[i] && Math.abs(x - w.x) < .8 && Math.abs(y - w.y - .5) < .9){ w.st[i] = 1; w.ev.push('coin'); } });
+  L.he.forEach(([x, y], i) => { if (!w.he[i] && Math.abs(x - w.x) < .8 && Math.abs(y - w.y - .5) < .9){ w.he[i] = 1; w.ev.push('pow'); w.life = Math.min(3, w.life + 1); } });
   for (const [x, y] of L.cp) if (w.x > x && x > w.cp[0]) w.cp = [x, y];
-  if (w.y < -2){ w.life--; if (w.life <= 0) w.done = 2; else { [w.x, w.y] = w.cp; w.vx = w.vy = 0; w.inv = 1.5; w.ride = -1; } }
-  if (!w.done && w.x > L.end && w.on) w.done = 1;
+  if (w.y < -2){ w.life--; w.pow = false; w.ev.push('hurt'); if (w.life <= 0) w.done = 2; else { [w.x, w.y] = w.cp; w.vx = w.vy = 0; w.inv = 1.5; w.ride = -1; } }
+  if (!w.done && w.x > L.end && w.on){ w.done = 1; w.ev.push('win'); }
 }
 const V = {
+  fx: [], shake: 0, ac: null,
+  coins(w = this.w){ return w.st.filter(Boolean).length + w.q.filter((x, i) => x && !this.L.q[i][2]).length; },
+  // Suoni sintetizzati: [frequenza iniziale, finale, durata, ritardo, onda]
+  play(e){
+    if (store.get('muto') || !this.ac) return;
+    const S = { jump: [[300, 620, .14]], fly: [[420, 900, .2, 0, 'triangle']], coin: [[990, 990, .06], [1320, 1320, .16, .06]], box: [[990, 990, .06], [1320, 1320, .16, .06]], stomp: [[240, 70, .14]], hurt: [[320, 90, .32, 0, 'sawtooth']], spring: [[200, 900, .22, 0, 'triangle']],
+      pow: [[523, 523, .08], [659, 659, .08, .08], [784, 784, .08, .16], [1047, 1047, .2, .24]], win: [[523, 523, .1], [659, 659, .1, .1], [784, 784, .1, .2], [1047, 1047, .14, .3], [784, 784, .1, .44], [1047, 1047, .35, .54]] }[e];
+    for (const [a, b, d, wait = 0, type = 'square'] of S){ const o = this.ac.createOscillator(), v = this.ac.createGain(), t = this.ac.currentTime + wait; o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); v.gain.setValueAtTime(.05, t); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v).connect(this.ac.destination); o.start(t); o.stop(t + d); }
+  },
+  wake(){ try { this.ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume(); } catch {} },
+  react(e){
+    const w = this.w, c = { jump: '#ffffffaa', fly: '#fff', coin: '#ffd23f', box: '#ffd23f', stomp: '#c77dff', hurt: '#ff5a5f', spring: '#ff5a5f', pow: '#ff5a5f', win: '#ffd23f' }[e];
+    this.play(e); if (e === 'hurt' || e === 'stomp') this.shake = .2;
+    const up = e === 'box' || e === 'pow' ? 1.6 : e === 'coin' ? .6 : 0;
+    for (let i = 0; i < (e === 'win' ? 40 : e === 'jump' ? 4 : 9); i++) this.fx.push({ x: w.x, y: w.y + up, vx: (Math.random() - .5) * 8, vy: Math.random() * (e === 'win' ? 14 : 6), t: .45 + Math.random() * .3, c });
+  },
   n: 0, w: null, L: null, k: { l: false, r: false, j: false }, raf: 0,
-  start(n){ this.n = n; this.L = parseLevel(WORLDS[n].map); this.w = newWorld(this.L); this.k = { l: false, r: false, j: false }; this.cam = null; this.info(); this.run(); },
+  start(n){ this.n = n; this.L = parseLevel(WORLDS[n].map); this.w = newWorld(this.L); this.k = { l: false, r: false, j: false }; this.cam = null; this.fx = []; this.info(); this.run(); },
   best(){ return store.get('valigia') || {}; },
   ask(){
     const b = this.best();
-    ask('Scegli il livello', '<p>Ogni livello completato apre il successivo.</p>', [...WORLDS.map((l, i) => [`${i + 1}. ${l.name}${b[i] !== undefined ? ` (${b[i]} su ${parseLevel(l.map).st.length})` : ''}`, () => this.start(i), i === this.n]), ['Chiudi']]);
+    ask('Scegli il livello', '<p>Ogni livello completato apre il successivo.</p>', [...WORLDS.map((l, i) => [`${i + 1}. ${l.name}${b[i] !== undefined ? ` (${b[i]} su ${parseLevel(l.map).coins})` : ''}`, () => this.start(i), i === this.n]), [store.get('muto') ? 'Attiva i suoni' : 'Togli i suoni', () => store.set('muto', !store.get('muto'))], ['Chiudi']]);
     [...$('dlg').querySelectorAll('button')].forEach((e, i) => e.disabled = i > 0 && i < WORLDS.length && b[i - 1] === undefined);
   },
-  info(){ const s = this.w.st, t = `livello ${this.n + 1}, bolli ${s.filter(Boolean).length}/${s.length}`; if ($('v-info').textContent !== t) $('v-info').textContent = t; },
+  info(){ const t = `livello ${this.n + 1}, monete ${this.coins()}/${this.L.coins}`; if ($('v-info').textContent !== t) $('v-info').textContent = t; },
   run(){
     cancelAnimationFrame(this.raf); let last = 0, acc = 0;
     const f = now => {
-      if (view !== 'valigia') return;
+      if (view !== 'elica') return;
       this.raf = requestAnimationFrame(f);
       const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now;
       if (!this.w.done && !$('dlg').open && !document.hidden){
-        acc += dt; while (acc >= 1 / 120 && !this.w.done){ stepWorld(this.w, this.L, this.k, 1 / 120); acc -= 1 / 120; }
+        acc += dt; while (acc >= 1 / 120 && !this.w.done){ stepWorld(this.w, this.L, this.k, 1 / 120); this.w.ev.forEach(e => this.react(e)); acc -= 1 / 120; }
         this.info(); if (this.w.done) this.finish();
       }
+      this.fx = this.fx.filter(p => (p.t -= dt) > 0); for (const p of this.fx){ p.vy -= 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } this.shake = Math.max(0, this.shake - dt);
       this.draw();
     };
     this.raf = requestAnimationFrame(f);
   },
   finish(){
     this.k = { l: false, r: false, j: false }; $('v-ctl').querySelectorAll('.on').forEach(e => e.classList.remove('on'));
-    const w = this.w, n = this.n, got = w.st.filter(Boolean).length, more = n + 1 < WORLDS.length;
+    const w = this.w, n = this.n, got = this.coins(), more = n + 1 < WORLDS.length;
     if (w.done === 1){ const b = this.best(); b[n] = Math.max(b[n] || 0, got); store.set('valigia', b); store.set('valigia-ultimo', more ? n + 1 : n); }
-    setTimeout(() => { if (view !== 'valigia' || this.w !== w) return;
-      if (w.done === 1) ask(more ? 'Imbarco riuscito' : 'Sei a bordo', `<p>${more ? '' : 'Hai finito tutti i livelli. '}Francobolli: ${got} su ${w.st.length}.</p>`, [more ? ['Livello successivo', () => this.start(n + 1), 1] : ['Scegli un livello', () => this.ask(), 1], ['Rigioca questo', () => this.start(n)]]);
-      else ask('Valigia smarrita', '<p>Hai finito i cuori.</p>', [['Riprova', () => this.start(n), 1], ['Cambia livello', () => this.ask()]]);
+    setTimeout(() => { if (view !== 'elica' || this.w !== w) return;
+      if (w.done === 1) ask(more ? 'Livello superato' : 'Missione compiuta', `<p>${more ? '' : 'Hai finito tutti i livelli. '}Monete: ${got} su ${this.L.coins}.</p>`, [more ? ['Livello successivo', () => this.start(n + 1), 1] : ['Scegli un livello', () => this.ask(), 1], ['Rigioca questo', () => this.start(n)]]);
+      else ask('Capitano a terra', '<p>Hai finito i cuori.</p>', [['Riprova', () => this.start(n), 1], ['Cambia livello', () => this.ask()]]);
     }, 500);
   },
-  draw(){
-    const cv = $('stage'), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-    const q = Math.min(devicePixelRatio || 1, 2.5), g = cv.getContext('2d'), w = this.w, L = this.L, P = WORLDS[this.n];
+  // demo: scena ferma usata come copertina nel menu
+  draw(demo){
+    const cv = demo ? demo.cv : $('stage'), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const q = Math.min(devicePixelRatio || 1, 2.5), g = cv.getContext('2d'), w = demo ? demo.w : this.w, L = demo ? demo.L : this.L, P = WORLDS[demo ? 0 : this.n];
     if (cv.width !== Math.round(W * q) || cv.height !== Math.round(H * q)){ cv.width = Math.round(W * q); cv.height = Math.round(H * q); }
-    const z = Math.min(W / 10.5, H / 9), vw = W / z, vh = H / z;
-    const cx = Math.max(0, Math.min(L.w - vw, w.x - vw * .38)), ty = Math.max(0, w.y - vh * .55);
-    this.cam = this.cam === null ? ty : this.cam + (ty - this.cam) * .12; const cy = this.cam - Math.max(0, vh - 13) * .5 - (W > H && H < 480 ? 1.3 : 0);   // in orizzontale lascia posto ai comandi
+    const z = demo ? H / 5.6 : Math.min(W / 10, H / 9), vw = W / z, vh = H / z;
+    const cx = demo ? demo.x : Math.max(0, Math.min(L.w - vw, w.x - vw * .38)), ty = Math.max(0, w.y - vh * .55);
+    let cy = .7;
+    if (!demo){ this.cam = this.cam === null ? ty : this.cam + (ty - this.cam) * .12; cy = this.cam - Math.max(0, vh - 13) * .5 - (W > H && H < 480 ? 1.3 : 0); }   // in orizzontale lascia posto ai comandi
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, sh = demo || calm ? 0 : this.shake * 30;
     g.setTransform(q, 0, 0, q, 0, 0);
     const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, P.sky[0]); sky.addColorStop(1, P.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff0c4'; g.beginPath(); g.arc(W * .72, H * .26, z * 1.1, 0, 7); g.fill();
-    // due file di nuvole o colline a scorrimento più lento
-    [[P.far, .15, .52, 1.5], [P.near, .35, .36, 1.1]].forEach(([c, sp, y, r]) => { g.fillStyle = c; g.beginPath(); const off = cx * sp % 3; for (let i = -1; i < vw / 3 + 2; i++){ const x = (i * 3 - off) * z, k = r * z * 1.25; g.moveTo(x + k, H * (1 - y)); g.arc(x, H * (1 - y), k, 0, 7); g.moveTo(x + 1.6 * z + k * .7, H * (1 - y)); g.arc(x + 1.6 * z, H * (1 - y) + z * .3, k * .7, 0, 7); } g.rect(0, H * (1 - y), W, H); g.fill(); });
+    if (P.sun){ g.fillStyle = P.sun; g.beginPath(); g.arc(W * .8, H * .2, z * .9, 0, 7); g.fill(); }
+    else { g.fillStyle = P.far; g.beginPath(); for (let i = -1; i < vw / 1.4 + 1; i++){ const x = (i * 1.4 - cx * .2 % 1.4) * z; g.moveTo(x, 0); g.lineTo(x + 1.4 * z, 0); g.lineTo(x + .7 * z, z * (1.6 + (i & 1))); } g.fill(); }
+    // nuvole
+    if (P.sun){ g.fillStyle = '#ffffff' + (this.n === 3 && !demo ? '33' : this.n === 4 && !demo ? '40' : 'dd'); g.beginPath(); for (let i = -1; i < vw / 6 + 1; i++){ const x = (i * 6 + 2 - cx * .1 % 6) * z, y = H * (.2 + (i & 1) * .13); for (const [a, b, c] of [[0, 0, .42], [.5, -.22, .55], [1.05, 0, .42]]){ g.moveTo(x + (a + c) * z, y + b * z); g.arc(x + a * z, y + b * z, c * z, 0, 7); } g.rect(x, y, 1.05 * z, .42 * z); } g.fill(); }
+    // due file di colline a scorrimento più lento
+    [[P.far, .15, .42, 1.5], [P.near, .35, .28, 1.1]].forEach(([c, sp, y, k]) => { g.fillStyle = c; g.beginPath(); const off = cx * sp % 4; for (let i = -1; i < vw / 4 + 2; i++){ const x = (i * 4 - off) * z, b = H * (1 - y); g.moveTo(x + 2 * z, b + z); g.ellipse(x, b + z, 2 * z, k * 1.7 * z, 0, 0, 7); g.moveTo(x + 3.6 * z, b + z); g.ellipse(x + 2.2 * z, b + z, 1.4 * z, k * z, 0, 0, 7); } g.rect(0, H * (1 - y) + z, W, H); g.fill(); });
+    g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
     const X = x => (x - cx) * z, Y = y => H - (y - cy) * z;
     const box = (x, y, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(x), Y(y + b), a * z, b * z, r * z); g.fill(); };
     const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(y), r * z, 0, 7); g.fill(); };
     const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.fill(); };
-    // aereo di arrivo
-    { const x = L.end + .6, y = L.g[L.w - 1];
-      box(x + .3, y + .9, 9, 2.3, 1.1, '#fff9f1'); box(x + .3, y + .9, 9, .5, .25, '#f2705b'); box(x + 1.3, y + 1.25, .95, 1.5, .2, '#083641');
-      for (let i = 0; i < 6; i++) box(x + 3 + i, y + 2, .45, .6, .2, '#8fc0c2');
-      dot(x + 3.6, y + .35, .35, '#083641');
-      for (let i = 0; i < 4; i++) box(x + .1 + i * .3, y, 1.5 - i * .3, .3 * (i + 1), .03, '#9fb9b9'); }
+    const coin = (x, y) => { const s = Math.abs(Math.cos(w.t * 3 + x * .4)) * .8 + .2; g.fillStyle = '#d98e04'; g.beginPath(); g.ellipse(X(x), Y(y), .32 * z * s, .36 * z, 0, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(X(x), Y(y), .25 * z * s, .29 * z, 0, 0, 7); g.fill(); g.fillStyle = '#fff6c2'; g.beginPath(); g.ellipse(X(x), Y(y), .07 * z * s, .17 * z, 0, 0, 7); g.fill(); };
+    // il biplano rosso che attende alla fine
+    if (!demo){ const x = L.end + 1.2, y = L.g[L.w - 1];
+      dot(x + 1.2, y + .35, .35, '#222'); dot(x + 1.2, y + .35, .14, '#ddd'); dot(x + 4.3, y + .2, .2, '#222');
+      poly('#c1121f', [x + 3.6, y + 1.5], [x + 5, y + 2.5], [x + 5, y + 1.1]); box(x + .2, y + .7, 4.7, .95, .45, '#e63946'); box(x + .2, y + .7, 4.7, .3, .15, '#a30f1c');
+      box(x + .9, y + 1.4, .1, 1.2, 0, '#5b3a1e'); box(x + 2.1, y + 1.4, .1, 1.2, 0, '#5b3a1e'); box(x + .3, y + 2.5, 2.5, .22, .1, '#ffd23f'); box(x + .3, y + .95, 2.5, .22, .1, '#ffd23f'); dot(x + 2.9, y + 1.65, .3, '#c9efff');
+      dot(x + .15, y + 1.2, .2, '#ffd23f'); const p = Math.sin(w.t * 30) * .95; box(x - .08, y + 1.2 - Math.abs(p), .12, Math.abs(p) * 2, .06, '#5b3a1e'); }
     for (let x = Math.max(0, Math.floor(cx)); x < Math.min(L.w, cx + vw + 1); x++) if (L.g[x]){
       const h = L.g[x], a = Math.floor(X(x)), b = Math.floor(X(x + 1)) - a; g.fillStyle = P.soil; g.fillRect(a, Y(h), b, H + z * h);
-      g.fillStyle = P.top; g.fillRect(a, Y(h), b, z * .28);
-      if ((x * 7 + h) % 5 === 0) box(x + .3, h - 1.1, .4, .14, .07, '#ffffff33');
+      g.fillStyle = '#0000001f'; for (let k = 0; k < 4; k++) if ((x + k) % 2) g.fillRect(a, Y(h - .3 - k), b, z);
+      g.fillStyle = P.top; g.fillRect(a, Y(h), b, z * .26); g.beginPath(); g.arc(a + b * .25, Y(h - .24), b * .26, 0, 7); g.arc(a + b * .75, Y(h - .24), b * .26, 0, 7); g.fill();
+      g.fillStyle = '#ffffff55'; g.fillRect(a, Y(h), b, z * .07);
     }
-    for (const b of L.bl){ const [x, y] = b.split(',').map(Number); if (x < cx - 1 || x > cx + vw) continue; box(x + .02, y + .02, .96, .96, .14, '#c98a4b'); box(x + .02, y + .72, .96, .26, .12, '#e6ad6a'); box(x + .4, y + .02, .2, .96, 0, '#fff0df'); }
-    for (const p of L.pl){ const [x, y] = platAt(p, w.t); box(x, y - .38, p.n, .38, .15, '#083641'); box(x, y - .16, p.n, .16, .08, '#ffd166'); }
-    for (const [x, y] of L.cp){ const on = w.cp[0] >= x; box(x - .05, y, .1, 1.9, .05, '#fff9f1'); poly(on ? '#ffd166' : '#9fb9b9', [x, y + 1.9], [x + 1, y + 1.7], [x + 1, y + 1.4], [x, y + 1.2]); }
-    for (const [x, y] of L.sp){ box(x - .5, y, 1, .14, .05, '#083641'); box(x - .3, y + .1, .6, .16, .05, '#fff9f1'); box(x - .5, y + .24, 1, .16, .08, '#f2705b'); }
-    for (const [x, y] of L.co){ poly('#ff7a2f', [x - .3, y + .1], [x + .3, y + .1], [x + .07, y + .85], [x - .07, y + .85]); poly('#fff', [x - .2, y + .4], [x + .2, y + .4], [x + .14, y + .58], [x - .14, y + .58]); box(x - .42, y, .84, .14, .05, '#c9501a'); }
-    L.st.forEach(([x, y], i) => { if (w.st[i] || x < cx - 1 || x > cx + vw + 1) return; const b = Math.sin(w.t * 3 + x) * .06; box(x - .27, y - .33 + b, .54, .66, .08, '#fff9f1'); box(x - .19, y - .25 + b, .38, .5, .03, '#1c8c8c'); dot(x, y + .04 + b, .11, '#ffd166'); });
+    const qs = new Map(L.q.map((b, i) => [b[0] + ',' + b[1], i]));
+    for (const b of L.bl){ const [x, y0] = b.split(',').map(Number); if (x < cx - 1 || x > cx + vw) continue; const i = qs.get(b), hit = i !== undefined && w.q[i], age = hit ? w.t - hit : 1, y = y0 + (age < .2 ? Math.sin(age / .2 * Math.PI) * .3 : 0);
+      if (i !== undefined){ box(x + .02, y + .02, .96, .96, .16, hit ? '#7a5a48' : '#c77700'); box(x + .08, y + .12, .84, .8, .12, hit ? '#9c7a66' : '#ffc02e');
+        if (!hit){ g.save(); g.translate(X(x + .5), Y(y + .52)); g.rotate(w.t * 2); g.fillStyle = '#fff'; for (let k = 0; k < 3; k++){ g.rotate(Math.PI * 2 / 3); g.beginPath(); g.ellipse(0, -.2 * z, .1 * z, .2 * z, 0, 0, 7); g.fill(); } g.restore(); dot(x + .5, y + .52, .08, '#c77700'); }
+        else if (age < .5 && !L.q[i][2]) coin(x + .5, y0 + 1.3 + age * 2); }
+      else { box(x + .02, y + .02, .96, .96, .08, '#8a3b1e'); box(x + .04, y + .54, .56, .4, .06, '#d9693a'); box(x + .64, y + .54, .32, .4, .06, '#d9693a'); box(x + .04, y + .08, .28, .4, .06, '#d9693a'); box(x + .36, y + .08, .6, .4, .06, '#d9693a'); } }
+    for (const p of L.pl){ const [x, y] = platAt(p, w.t); box(x, y - .4, p.n, .4, .2, '#5b3a1e'); box(x, y - .2, p.n, .2, .1, '#ffd23f'); }
+    for (const [x, y] of L.cp){ const on = w.cp[0] >= x; box(x - .06, y, .12, 2.1, .06, '#fff'); dot(x, y + 2.1, .14, '#ffd23f'); poly(on ? '#e63946' : '#9aa5b1', [x, y + 2], [x + 1.1, y + 1.65], [x, y + 1.3]); }
+    for (const [x, y] of L.sp){ box(x - .5, y, 1, .14, .05, '#333'); box(x - .3, y + .1, .6, .2, .05, '#cfd8dc'); box(x - .52, y + .26, 1.04, .18, .09, '#e63946'); }
+    for (const [x, y] of L.co){ for (const d of [-.3, 0, .3]) poly('#dfe6ee', [x + d - .16, y], [x + d + .16, y], [x + d, y + (d ? .6 : .8)]); for (const d of [-.3, 0, .3]) poly('#8d99ae', [x + d, y], [x + d + .16, y], [x + d, y + (d ? .6 : .8)]); }
+    L.st.forEach(([x, y], i) => { if (!w.st[i] && x > cx - 1 && x < cx + vw + 1) coin(x, y); });
     const heart = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 2, y - r * .3, x - r, y - r * 1.4, x, y - r * .4); g.bezierCurveTo(x + r, y - r * 1.4, x + r * 2, y - r * .3, x, y + r); g.fill(); };
-    L.he.forEach(([x, y], i) => { if (!w.he[i]) heart(X(x), Y(y), z * .36, '#c2331d'); });
-    for (const e of w.en){ if (e.dead > .3 || e.x < cx - 1 || e.x > cx + vw + 1) continue; const s = e.dead ? .3 : 1, d = e.d, fl = Math.sin(w.t * (e.a ? 14 : 8));
-      if (!e.a && !e.dead){ box(e.x - .15 + fl * .08, e.y, .07, .2, .02, '#f2705b'); box(e.x + .1 - fl * .08, e.y, .07, .2, .02, '#f2705b'); }
-      g.save(); g.translate(X(e.x), Y(e.y)); g.scale(d * z, -z * s); const f = (c, fn) => { g.fillStyle = c; g.beginPath(); fn(); g.fill(); };
-      f('#5d6c8c', () => { g.moveTo(-.65, .45); g.lineTo(-.2, .62); g.lineTo(-.2, .25); }); f('#7586a8', () => g.ellipse(-.02, .42, .38, .27, 0, 0, 7)); f('#5d6c8c', () => g.arc(.28, .68, .19, 0, 7));
-      f('#ffd166', () => { g.moveTo(.44, .74); g.lineTo(.68, .64); g.lineTo(.44, .6); }); f('#fff', () => g.arc(.33, .72, .075, 0, 7)); f('#111', () => g.arc(.35, .72, .035, 0, 7));
-      f('#46536f', () => e.a ? (g.moveTo(-.25, .5), g.lineTo(.15, .5), g.lineTo(-.15, .5 + fl * .55)) : g.ellipse(-.08, .44, .22, .13, -.2, 0, 7)); g.restore(); }
-    // la valigia
-    if (!(w.inv > 0 && Math.floor(w.inv * 12) % 2)){
-      const run = w.on && Math.abs(w.vx) > .5 ? Math.sin(w.t * 22) : 0, st = w.on ? 0 : Math.max(-.08, Math.min(.1, w.vy * .006));
-      g.save(); g.translate(X(w.x), Y(w.y)); g.scale(w.face * z * (1 - st), -z * (1 + st)); const f = (c, x, y, a, b, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, a, b, r); g.fill(); };
-      f('#083641', -.24 + run * .12, 0, .2, .22, .06); f('#083641', .06 - run * .12, 0, .2, .22, .06);
-      g.strokeStyle = '#083641'; g.lineWidth = .08; g.beginPath(); g.roundRect(-.16, .84, .32, .2, .08); g.stroke();
-      f('#0d7f86', -.45, .15, .9, .74, .16); f('#12a3a6', -.45, .3, .9, .59, .16); f('#ffd166', -.33, .15, .1, .74, 0); f('#ffd166', .25, .15, .1, .16, 0);
-      f('#fff', -.08, .5, .2, .25, .1); f('#fff', .18, .5, .2, .25, .1); f('#111', .02, .54, .09, .14, .045); f('#111', .28, .54, .09, .14, .045); f('#083641', .06, .36, .2, .05, .025);
+    L.he.forEach(([x, y], i) => { if (!w.he[i]) heart(X(x), Y(y), z * .36, '#e63946'); });
+    // pennello in coordinate del personaggio, y verso l'alto
+    const F = (c, fn) => { g.fillStyle = c; g.beginPath(); fn(); g.fill(); }, el = (x, y, a, b, c, t = 0) => F(c, () => g.ellipse(x, y, a, b, t, 0, 7)), rr = (x, y, a, b, r, c) => F(c, () => g.roundRect(x, y, a, b, r));
+    for (const e of w.en){ if (e.dead > .3 || e.x < cx - 1 || e.x > cx + vw + 1) continue; const s = e.dead ? .3 : 1, fl = Math.sin(w.t * (e.a ? 40 : 9));
+      g.save(); g.translate(X(e.x), Y(e.y)); g.scale(e.d * z, -z * s);
+      if (e.a){ el(-.12, .72, .2, .3 * Math.abs(fl) + .08, '#ffffffcc', .5); el(.1, .74, .18, .3 * Math.abs(fl) + .08, '#ffffffcc', -.2); F('#222', () => { g.moveTo(-.42, .46); g.lineTo(-.66, .36); g.lineTo(-.42, .32); }); el(-.08, .4, .4, .26, '#ffc02e'); rr(-.26, .16, .12, .47, .05, '#222'); rr(-.02, .15, .12, .49, .05, '#222'); el(.3, .46, .22, .22, '#ffc02e'); }
+      else { rr(-.32 + fl * .06, 0, .2, .16, .06, '#222'); rr(.1 - fl * .06, 0, .2, .16, .06, '#222'); F('#7b2cbf', () => { g.arc(0, .2, .46, 0, Math.PI); g.closePath(); }); F('#c77dff', () => g.ellipse(-.1, .46, .12, .08, .5, 0, 7)); rr(-.46, .12, .92, .14, .07, '#4a148c'); el(.24, .36, .2, .2, '#5a189a'); }
+      el(.34, .46, .1, .12, '#fff'); el(.37, .45, .045, .06, '#111'); F('#222', () => { g.moveTo(.18, .64); g.lineTo(.48, .5); g.lineTo(.48, .57); g.lineTo(.2, .7); }); g.restore(); }
+    // Capitan Elica
+    if (demo || !(w.inv > 0 && Math.floor(w.inv * 12) % 2)){
+      const run = w.on && Math.abs(w.vx) > .5 ? Math.sin(w.t * 20) : 0, air = !w.on, st = air ? Math.max(-.06, Math.min(.1, w.vy * .006)) : Math.abs(run) * .03;
+      g.save(); g.translate(X(w.x), Y(w.y)); g.scale(w.face * z * (1 - st) * 1.08, -z * (1 + st) * 1.08);
+      // sciarpa al vento
+      const wv = Math.sin(w.t * 12) * .06; F('#ffd23f', () => { g.moveTo(-.1, .58); g.quadraticCurveTo(-.45, .66 + wv, -.78, .5 - wv + (air ? .14 : 0)); g.lineTo(-.74, .36 - wv + (air ? .14 : 0)); g.quadraticCurveTo(-.4, .48 + wv, -.1, .44); });
+      // gambe, corpo, braccia
+      const leg = (x, o) => { rr(x + o * .16, air ? .1 : Math.max(0, o * .1), .17, .26, .06, '#2b4c9b'); rr(x + o * .16 - .02, air ? .04 : Math.max(0, o * .1), .25, .13, .06, '#4a2c17'); };
+      leg(-.2, air ? -.8 : run); leg(.03, air ? .6 : -run);
+      rr(-.26, .22, .52, .36, .14, '#8a4b20'); rr(-.02, .22, .06, .34, 0, '#f3e3c3'); rr(-.26, .22, .52, .08, .03, '#4a2c17');
+      g.save(); g.translate(.02, .5); g.rotate(air ? 2.3 : run * .9); rr(-.08, -.3, .15, .3, .07, '#a65d2a'); el(0, -.32, .09, .09, '#ffd9b3'); g.restore();
+      rr(-.24, .5, .48, .13, .06, '#ffd23f');
+      // testa, casco e occhialoni
+      el(.03, .82, .33, .29, '#ffd9b3'); F('#6b3b1a', () => { g.arc(0, .86, .36, .12, Math.PI + .5); g.closePath(); }); el(-.17, .76, .11, .15, '#6b3b1a');
+      el(.18, .83, .055, .085, '#222'); el(.33, .83, .045, .08, '#222'); el(.2, .86, .02, .03, '#fff'); el(.38, .73, .07, .06, '#f7b98b');
+      g.strokeStyle = '#a03a2a'; g.lineWidth = .035; g.lineCap = 'round'; g.beginPath(); g.arc(.2, .7, .1, Math.PI + .4, -.5); g.stroke();
+      rr(-.32, .98, .68, .07, .03, '#3a1f0d'); el(.1, 1.03, .13, .11, '#d9e2ec'); el(.32, 1.02, .1, .1, '#d9e2ec'); el(.1, 1.03, .09, .075, '#4cc9f0'); el(.32, 1.02, .065, .07, '#4cc9f0'); el(.13, 1.06, .03, .025, '#fff');
+      if (w.pow){ rr(-.03, 1.18, .06, .16, .02, '#555'); const p = Math.cos(w.t * (air ? 45 : 14)) * .5; el(0, 1.36, Math.abs(p) + .05, .055, '#e63946'); el(0, 1.36, .06, .06, '#ffd23f'); }
       g.restore();
     }
-    for (let i = 0; i < 3; i++) heart(24 + i * 30, 24, 11, i < w.life ? '#c2331d' : '#0006');
+    if (demo) return;
+    for (const p of this.fx){ g.globalAlpha = Math.min(1, p.t * 3); dot(p.x, p.y, .1, p.c); } g.globalAlpha = 1;
+    g.setTransform(q, 0, 0, q, 0, 0);
+    for (let i = 0; i < 3; i++){ heart(26 + i * 36, 24, 14, '#fff'); heart(26 + i * 36, 24, 11, i < w.life ? '#e63946' : '#8d99ae'); }
+  },
+  cover(){
+    if (!this.demo){ const L = parseLevel(WORLDS[0].map), w = newWorld(L); Object.assign(w, { t: .33, x: 9.4, y: 3.3, on: false, vy: 6, vx: 7, pow: true }); w.en.push({ x: 14.3, y: 2, d: -1 }); w.st[0] = w.st[1] = 1; this.demo = { cv: $('cover'), w, L, x: 4.4 }; }
+    this.draw(this.demo);
   },
   open(){ if (!this.w || this.w.done) this.start(Math.min(store.get('valigia-ultimo') || 0, WORLDS.length - 1)); else { this.info(); this.run(); } },
   init(){
@@ -1139,10 +1190,10 @@ const V = {
     const steer = e => { const r = pad.getBoundingClientRect(), right = e.clientX > r.left + r.width / 2; k().r = right; k().l = !right; show(); };
     const show = () => { pad.children[0].classList.toggle('on', k().l); pad.children[1].classList.toggle('on', k().r); jump.classList.toggle('on', k().j); };
     let id = null;
-    pad.onpointerdown = e => { id = e.pointerId; cap(e, pad); steer(e); }; pad.onpointermove = e => { if (e.pointerId === id) steer(e); };
+    pad.onpointerdown = e => { this.wake(); id = e.pointerId; cap(e, pad); steer(e); }; pad.onpointermove = e => { if (e.pointerId === id) steer(e); };
     pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId === id){ id = null; k().l = k().r = false; show(); } };
-    jump.onpointerdown = e => { cap(e, jump); k().j = true; show(); }; jump.onpointerup = jump.onpointercancel = () => { k().j = false; show(); };
-    const key = on => e => { const a = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'j', ' ': 'j', w: 'j' }[e.key]; if (view !== 'valigia' || !a || $('dlg').open) return; e.preventDefault(); k()[a] = on; show(); };
+    jump.onpointerdown = e => { this.wake(); cap(e, jump); k().j = true; show(); }; jump.onpointerup = jump.onpointercancel = () => { k().j = false; show(); };
+    const key = on => e => { const a = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'j', ' ': 'j', w: 'j' }[e.key]; if (view !== 'elica' || !a || $('dlg').open) return; e.preventDefault(); this.wake(); k()[a] = on; show(); };
     addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
     addEventListener('blur', () => { this.k = { l: false, r: false, j: false }; });
     // iOS: niente zoom o lente tenendo premuti i comandi
@@ -1153,7 +1204,7 @@ const V = {
 
 /* ---------- Navigazione e uso offline ---------- */
 let view = '';
-const GAMES = { sudoku: [S, 'sudoku'], solitario: [K, 'solitario'], forza4: [F, 'c4'], 2048: [T, 'g2048'], mine: [M, 'mine'], dama: [D, 'dama'], valigia: [V, 'fuga'] };
+const GAMES = { sudoku: [S, 'sudoku'], solitario: [K, 'solitario'], forza4: [F, 'c4'], 2048: [T, 'g2048'], mine: [M, 'mine'], dama: [D, 'dama'], elica: [V, 'fuga'] };
 function route(){
   const h = location.hash.slice(1); view = GAMES[h] ? h : '';
   if ($('dlg').open) $('dlg').close();
@@ -1163,7 +1214,8 @@ function route(){
   const live = (g, on) => g ? on(g) : 'Nuova partita';
   $('st-sudoku').textContent = live(S.s, s => s.done ? 'Completato' : 'In corso, ' + clock(s.t));
   $('st-solitario').textContent = live(K.s, s => s.done ? 'Vinto' : `In corso, ${s.m} mosse`);
-  $('st-valigia').textContent = `Platform, ${Object.keys(V.best()).length} livelli su ${WORLDS.length}`;
+  V.cover();
+  $('st-elica').textContent = `Platform, ${Object.keys(V.best()).length} livelli su ${WORLDS.length}`;
   $('st-2048').textContent = live(T.s, s => `${s.sc} punti`);
   $('st-mine').textContent = live(M.s, s => s.end === 1 ? 'Ripulito' : s.end ? 'Nuova partita' : 'In corso, ' + clock(s.t));
   $('st-dama').textContent = live(D.s, s => `${s.sc[0]} a ${s.sc[1]}`);
@@ -1171,6 +1223,7 @@ function route(){
 }
 for (const k in GAMES) GAMES[k][0].init();
 addEventListener('hashchange', route); route();
+addEventListener('resize', () => { if (!view) V.cover(); });
 addEventListener('pagehide', () => { if (S.s) S.save(); if (M.s) M.save(); });
 
 const off = $('offline');
